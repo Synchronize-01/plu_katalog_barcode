@@ -3,1819 +3,2461 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLU Barcode Studio — Supabase &amp; Cetak A4</title>
+  <title>Generator Barcode PLU Ritel — Supabase</title>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Supabase JS v2 -->
+  <!-- Libraries (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <!-- SheetJS (untuk baca file upload .xlsx / .xls / .csv) -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-  <!-- ExcelJS (untuk generate Template .xlsx & Export .xlsx bergambar barcode) -->
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-
-  <!-- JsBarcode (generator barcode SVG & Canvas) -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-
-  <!-- jsPDF (download PDF A4 langsung multi-halaman) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
+    :root {
+      --navy: #0f172a;
+      --navy-light: #1e293b;
+      --navy-soft: #334155;
+      --accent: #f59e0b;
+      --accent-soft: #fef3c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --info-bg: #eff6ff;
+      --info-text: #1d4ed8;
+      --radius: 14px;
     }
 
-    /* Scrollbar rapi */
-    .custom-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
-    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    * {
+      box-sizing: border-box;
+    }
 
-    /* Halaman Pratinjau A4 */
-    .a4-page {
-      background: #ffffff;
-      width: 100%;
-      max-width: 794px; /* ~210mm di 96dpi */
-      min-height: 1123px; /* ~297mm di 96dpi */
-      margin: 0 auto 24px auto;
-      padding: 30px; /* ~8-10mm margin */
-      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
-      border-radius: 4px;
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.22);
+    }
+
+    .topbar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #fff;
+    }
+
+    .brand-text p {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.08s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .btn-navy:hover:not(:disabled) {
+      background: var(--navy-light);
+    }
+
+    .btn-amber {
+      background: var(--accent);
+      color: var(--navy);
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: #fbbf24;
+    }
+
+    .btn-green {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-green:hover:not(:disabled) {
+      background: #047857;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    .btn-ghost-light {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-ghost-light:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-link-danger {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-link-danger:hover:not(:disabled) {
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Main Grid */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(380px, 0.92fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left-col {
       display: flex;
       flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .right-col {
+      position: sticky;
+      top: 76px;
+      min-width: 0;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title-wrap {
+      min-width: 0;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--navy);
+      background: #eff6ff;
+    }
+
+    .dropzone-icon {
+      font-size: 32px;
+      line-height: 1;
+      margin-bottom: 8px;
+      user-select: none;
+    }
+
+    .dropzone-title {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    .dropzone-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Form Controls */
+    .form-add-row {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr 1.35fr auto;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, .select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .input-upper {
+      text-transform: uppercase;
+    }
+
+    .range-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+
+    /* Filter bar */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 210px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* Table */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+    }
+
+    thead th {
+      background: var(--navy);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 10px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      white-space: nowrap;
+    }
+
+    thead th:first-child {
+      width: 38px;
+      text-align: center;
+    }
+
+    thead th.col-action {
+      width: 54px;
+      text-align: center;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody tr.row-selected {
+      background: #eff6ff;
+    }
+
+    tbody td {
+      padding: 5px 8px;
+      vertical-align: middle;
+      font-size: 12.5px;
+    }
+
+    tbody td:first-child {
+      text-align: center;
+    }
+
+    tbody td.col-action {
+      text-align: center;
+    }
+
+    .cell-input {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 12.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: transparent;
+      outline: none;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .cell-input:hover {
+      border-color: var(--border-strong);
+      background: #fff;
+    }
+
+    .cell-input:focus {
+      border-color: var(--navy);
+      background: #fff;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .cell-plu {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 600;
+      font-size: 12px;
+      min-width: 128px;
+    }
+
+    .cell-kat {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--navy-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.015em;
+      min-width: 165px;
+    }
+
+    .cell-nama {
+      min-width: 190px;
+    }
+
+    .btn-del {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 5px 7px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.12s, background 0.12s;
+    }
+
+    .btn-del:hover {
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .table-empty {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .sync-status:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .sync-dot.ok {
+      background: var(--success);
+    }
+
+    .sync-dot.err {
+      background: var(--danger);
+    }
+
+    .sync-dot.busy {
+      background: var(--accent);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Alert banners */
+    .alert {
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: #991b1b;
+    }
+
+    .alert-success {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #065f46;
+    }
+
+    .alert-title {
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    /* Preview Panel */
+    .preview-card {
+      padding: 16px;
+    }
+
+    .preview-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .preview-scroll {
+      margin-top: 12px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      max-height: calc(100vh - 205px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .a4-sheet {
+      background: #fff;
+      border-radius: 6px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.12);
+      padding: 14px;
+    }
+
+    .cat-group {
+      margin-bottom: 14px;
+    }
+
+    .cat-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .cat-banner {
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 5px 10px;
+      border-radius: 5px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-transform: uppercase;
+    }
+
+    .cat-banner span.cat-cnt {
+      font-weight: 600;
+      color: #cbd5e1;
+      font-size: 10.5px;
     }
 
     .label-grid {
       display: grid;
       gap: 8px;
-      width: 100%;
-      flex: 1;
-      align-content: start;
     }
 
-    .label-card {
-      background: #ffffff;
-      border-radius: 3px;
-      padding: 8px 6px 6px 6px;
+    .label-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .label-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .label-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .label-item {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 6px 6px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       text-align: center;
+      min-width: 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .label-item.dashed {
+      border: 1px dashed #94a3b8;
+    }
+
+    .label-cat-tag {
+      font-size: 8px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      max-width: 100%;
       overflow: hidden;
-      min-height: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 2px;
     }
-    .label-card.cut-border {
-      border: 1px dashed #cbd5e1;
+
+    .label-name {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.2;
+      max-width: 100%;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      margin-bottom: 3px;
+      min-height: 2.4em;
     }
-    .label-card svg {
+
+    .label-barcode-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .label-barcode-wrap svg {
       max-width: 100%;
       height: auto;
       display: block;
     }
-    .label-name {
-      font-size: 10px;
-      line-height: 1.25;
-      color: #1e293b;
-      font-weight: 600;
-      margin-top: 3px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      word-break: break-word;
-      width: 100%;
-    }
-    .label-plu {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 10px;
-      font-weight: 700;
-      color: #0f172a;
+
+    .label-fallback-note {
+      font-size: 7.5px;
+      color: #b45309;
+      background: #fef3c7;
+      border-radius: 3px;
+      padding: 1px 4px;
       margin-top: 1px;
-      letter-spacing: 0.4px;
     }
 
-    /* Mode Print Langsung (hanya cetak lembar A4) */
-    @page {
-      size: A4 portrait;
-      margin: 8mm;
+    .preview-empty {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
     }
-    @media print {
-      body {
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 360px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.err {
+      background: var(--danger);
+    }
+
+    .toast.ok {
+      background: var(--success);
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .container {
+        grid-template-columns: 1fr;
       }
-      .no-print { display: none !important; }
-      #print-wrapper {
+      .right-col {
+        position: static;
+      }
+      .preview-scroll {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .form-add-row {
+        grid-template-columns: 1fr;
+      }
+      .settings-row {
+        grid-template-columns: 1fr;
+      }
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+      .label-grid.cols-3,
+      .label-grid.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Print Styles (Cetak Browser ke A4) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      body {
+        background: #fff !important;
+      }
+      .topbar, .left-col, .preview-header-block, .toast {
+        display: none !important;
+      }
+      .container {
         display: block !important;
         padding: 0 !important;
         margin: 0 !important;
-        overflow: visible !important;
-        max-height: none !important;
-      }
-      .a4-page {
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        margin: 0 !important;
-        padding: 2mm !important;
-        width: 100% !important;
         max-width: none !important;
-        min-height: 277mm !important;
-        height: 277mm !important;
-        page-break-after: always;
-        break-after: page;
       }
-      .a4-page:last-child {
-        page-break-after: auto;
-        break-after: auto;
+      .card.preview-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
       }
-      .label-card.cut-border {
-        border: 0.5pt dashed #94a3b8 !important;
+      .preview-scroll {
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
       }
-      .a4-page-footer { display: none !important; }
+      .a4-sheet {
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .cat-banner {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
-  <!-- ==================== HEADER (DARK NAVY) ==================== -->
-  <header class="no-print bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Kiri: Brand & Status Supabase -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-lg bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 font-black text-lg shadow">
-          |||
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="4" width="2" height="16" rx="0.5" fill="#0f172a"/>
+            <rect x="6" y="4" width="1.5" height="16" rx="0.5" fill="#0f172a"/>
+            <rect x="9.5" y="4" width="3" height="16" rx="0.5" fill="#0f172a"/>
+            <rect x="14.5" y="4" width="1.5" height="16" rx="0.5" fill="#0f172a"/>
+            <rect x="18" y="4" width="2" height="16" rx="0.5" fill="#0f172a"/>
+            <rect x="21" y="4" width="1" height="16" rx="0.5" fill="#0f172a"/>
+          </svg>
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">PLU Barcode Studio</h1>
-            <button id="btn-db-status" type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 border border-slate-700 hover:bg-slate-700 transition cursor-pointer"
-              title="Klik untuk melihat detail &amp; tes koneksi Supabase">
-              <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-              <span id="db-status-text">Menghubungkan Supabase...</span>
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-400 truncate">Database Supabase • Upload Excel Template • Export PDF A4 &amp; Excel Barcode</p>
+        <div class="brand-text">
+          <h1>Generator Barcode PLU Ritel</h1>
+          <p>Database Supabase &bull; Upload Excel Template &bull; Export PDF A4 &amp; Excel Barcode</p>
         </div>
       </div>
 
-      <!-- Kanan: Tombol Aksi Utama -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="btn-refresh-db" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition disabled:opacity-50"
-          title="Tarik ulang data terbaru dari Supabase">
-          <span>↻</span>
-          <span class="hidden sm:inline">Refresh DB</span>
+      <div class="topbar-actions">
+        <button id="btnTopTemplate" class="btn btn-ghost-light btn-sm" type="button">
+          &#8595; Template Excel
         </button>
-
-        <button id="btn-export-excel" type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition disabled:opacity-50">
-          <span>📊</span>
-          <span>Export Excel (.xlsx)</span>
+        <button id="btnTopPdf" class="btn btn-amber btn-sm" type="button">
+          Export PDF A4
         </button>
-
-        <button id="btn-export-pdf" type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 shadow transition disabled:opacity-50">
-          <span>📄</span>
-          <span>Download PDF (A4)</span>
-        </button>
-
-        <button id="btn-print" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-transparent hover:bg-slate-800 text-slate-200 border border-slate-600 transition"
-          title="Cetak langsung ke printer (Ctrl+P)">
-          <span>🖨</span>
-          <span class="hidden sm:inline">Print</span>
+        <button id="btnTopExcel" class="btn btn-green btn-sm" type="button">
+          Export Excel
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== MAIN WORKSPACE ==================== -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+  <main class="container">
+    <!-- Left Controls & Table -->
+    <section class="left-col">
 
-    <!-- ==================== PANEL KIRI: UPLOAD, SETTING & TABEL DB ==================== -->
-    <section class="no-print lg:col-span-5 flex flex-col gap-4">
-
-      <!-- CARD 1: UPLOAD EXCEL TEMPLATE -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-        <div class="flex items-start justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">1. Upload File Excel ke Supabase</h2>
-            <p class="text-xs text-slate-500">Hanya perlu kolom <span class="font-mono font-semibold text-slate-700">PLU</span> dan <span class="font-mono font-semibold text-slate-700">Nama Barang</span>.</p>
+      <!-- 1. Upload File Excel -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <h2 class="card-title">1. Upload File Excel ke Supabase</h2>
+            <p class="card-subtitle">Gunakan kolom <strong>Kategori</strong>, <strong>PLU</strong>, dan <strong>Nama Barang</strong> (kategori kosong otomatis jadi <strong>UMUM</strong>).</p>
           </div>
-          <button id="btn-download-template" type="button"
-            class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
-            <span>⬇</span>
-            <span>Template Excel</span>
+          <button id="btnDownloadTemplate" class="btn btn-navy btn-sm" type="button">
+            &#8595; Template Excel
           </button>
         </div>
 
-        <!-- Drop Zone -->
-        <label id="drop-zone" for="file-input"
-          class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-slate-900 bg-slate-50 hover:bg-slate-100/80 rounded-xl py-5 px-4 text-center cursor-pointer transition">
-          <div class="text-2xl mb-1">📂</div>
-          <p class="text-xs font-semibold text-slate-800">Klik pilih file atau seret file Excel ke sini</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Mendukung format <span class="font-mono">.xlsx</span>, <span class="font-mono">.xls</span>, <span class="font-mono">.csv</span></p>
-          <input id="file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
-        </label>
+        <div id="uploadAlert" class="alert" role="status"></div>
 
-        <!-- Staging Review (muncul setelah file Excel dipilih) -->
-        <div id="staging-panel" class="hidden mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <p class="text-xs font-bold text-slate-900 truncate" id="staging-filename">file.xlsx</p>
-            <button id="btn-cancel-staging" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600">Batal</button>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 text-center mb-2">
-            <div class="bg-white rounded border border-slate-200 py-1.5 px-1">
-              <div class="text-sm font-bold text-slate-900" id="staging-total">0</div>
-              <div class="text-[10px] text-slate-500">Baris Valid</div>
-            </div>
-            <div class="bg-white rounded border border-emerald-200 py-1.5 px-1">
-              <div class="text-sm font-bold text-emerald-700" id="staging-new">0</div>
-              <div class="text-[10px] text-emerald-700">Data Baru</div>
-            </div>
-            <div class="bg-white rounded border border-amber-200 py-1.5 px-1">
-              <div class="text-sm font-bold text-amber-700" id="staging-update">0</div>
-              <div class="text-[10px] text-amber-700">Update PLU</div>
-            </div>
-          </div>
-
-          <!-- Pratinjau 5 baris pertama sebelum push ke Supabase -->
-          <div class="bg-white rounded border border-slate-200 overflow-hidden mb-2">
-            <table class="w-full text-left border-collapse text-[11px]">
-              <thead class="bg-slate-100 text-slate-600">
-                <tr>
-                  <th class="px-2 py-1 w-28 font-semibold">PLU</th>
-                  <th class="px-2 py-1 font-semibold">Nama Barang (cek 5 baris awal)</th>
-                </tr>
-              </thead>
-              <tbody id="staging-preview-body" class="divide-y divide-slate-100"></tbody>
-            </table>
-            <div id="staging-preview-more" class="hidden px-2 py-1 bg-slate-50 text-[10px] text-slate-500 border-t border-slate-100"></div>
-          </div>
-
-          <div id="staging-warning" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 mb-2"></div>
-
-          <!-- Progress bar upload -->
-          <div id="upload-progress-wrap" class="hidden mb-2">
-            <div class="flex justify-between text-[11px] text-slate-600 mb-1">
-              <span id="upload-progress-label">Menyimpan ke Supabase...</span>
-              <span id="upload-progress-pct">0%</span>
-            </div>
-            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-              <div id="upload-progress-bar" class="h-full bg-slate-900 transition-all duration-150" style="width: 0%;"></div>
-            </div>
-          </div>
-
-          <button id="btn-push-supabase" type="button"
-            class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow transition disabled:opacity-50">
-            ⬆ Simpan ke Database Supabase
-          </button>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file Excel">
+          <div class="dropzone-icon">&#128193;</div>
+          <div class="dropzone-title">Klik pilih file atau seret file Excel ke sini</div>
+          <div class="dropzone-hint">Mendukung format .xlsx, .xls, .csv (deduplikasi PLU otomatis)</div>
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden />
         </div>
       </div>
 
-      <!-- CARD 2: TAMBAH SATUAN & PENGATURAN BARCODE -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-        <h2 class="text-sm font-bold text-slate-900 mb-2.5">2. Tambah Satuan &amp; Pengaturan Label</h2>
-
-        <form id="form-add-single" class="grid grid-cols-12 gap-2 mb-4 pb-3 border-b border-slate-100">
-          <div class="col-span-4">
-            <input id="input-single-plu" type="text" placeholder="PLU" required
-              class="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
-          </div>
-          <div class="col-span-5">
-            <input id="input-single-name" type="text" placeholder="Nama Barang" required
-              class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
-          </div>
-          <div class="col-span-3">
-            <button id="btn-add-single" type="submit"
-              class="w-full h-full px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition disabled:opacity-50">
-              + Simpan
-            </button>
-          </div>
-        </form>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-          <div>
-            <label for="opt-format" class="block text-[11px] font-semibold text-slate-600 mb-1">Jenis Barcode</label>
-            <select id="opt-format"
-              class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white text-xs focus:outline-none focus:border-slate-900">
-              <option value="CODE128" selected>Code 128 (PLU Bebas)</option>
-              <option value="EAN13">EAN-13 (12-13 Digit)</option>
-              <option value="CODE39">Code 39</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="opt-cols" class="block text-[11px] font-semibold text-slate-600 mb-1">Kolom Kertas A4</label>
-            <select id="opt-cols"
-              class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white text-xs focus:outline-none focus:border-slate-900">
-              <option value="2">2 Kolom (14/hal)</option>
-              <option value="3" selected>3 Kolom (24/hal)</option>
-              <option value="4">4 Kolom (40/hal)</option>
-            </select>
-          </div>
-
-          <div class="col-span-2 sm:col-span-1">
-            <label for="opt-height" class="block text-[11px] font-semibold text-slate-600 mb-1">
-              Tinggi Barcode: <span id="opt-height-val" class="font-mono text-slate-900">42</span>px
-            </label>
-            <input id="opt-height" type="range" min="28" max="64" step="2" value="42"
-              class="w-full accent-slate-900 mt-1" />
+      <!-- 2. Tambah Satuan & Pengaturan Label -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom: 12px;">
+          <div class="card-title-wrap">
+            <h2 class="card-title">2. Tambah Satuan &amp; Pengaturan Label</h2>
           </div>
         </div>
 
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <label class="inline-flex items-center gap-2 cursor-pointer text-slate-700">
-            <input id="opt-cutline" type="checkbox" checked class="rounded border-slate-300 accent-slate-900" />
+        <form id="addForm" class="form-add-row" autocomplete="off">
+          <input
+            id="inputKategori"
+            class="input input-upper"
+            type="text"
+            list="categoryOptions"
+            placeholder="Kategori"
+            aria-label="Kategori"
+          />
+          <input
+            id="inputPlu"
+            class="input"
+            type="text"
+            placeholder="PLU"
+            aria-label="PLU"
+            required
+          />
+          <input
+            id="inputNama"
+            class="input"
+            type="text"
+            placeholder="Nama Barang"
+            aria-label="Nama Barang"
+            required
+          />
+          <button id="btnAdd" class="btn btn-navy" type="submit">+ Simpan</button>
+        </form>
+
+        <datalist id="categoryOptions"></datalist>
+
+        <div class="settings-row">
+          <div class="field">
+            <label for="barcodeType">Jenis Barcode</label>
+            <select id="barcodeType" class="select">
+              <option value="CODE128" selected>Code 128 (PLU Bebas)</option>
+              <option value="EAN13">EAN-13 (12–13 Digit)</option>
+              <option value="CODE39">Code 39 (Alfanumerik)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="a4Cols">Kolom Kertas A4</label>
+            <select id="a4Cols" class="select">
+              <option value="2">2 Kolom (16/hal)</option>
+              <option value="3" selected>3 Kolom (24/hal)</option>
+              <option value="4">4 Kolom (32/hal)</option>
+            </select>
+          </div>
+
+          <div class="field range-wrap">
+            <label for="barcodeHeight">Tinggi Barcode: <strong id="barcodeHeightVal">48</strong>px</label>
+            <input id="barcodeHeight" type="range" min="28" max="80" step="2" value="48" />
+          </div>
+        </div>
+
+        <div class="checkbox-row">
+          <label class="check-label">
+            <input id="chkDashed" type="checkbox" checked />
             <span>Tampilkan garis potong putus-putus</span>
           </label>
-          <label class="inline-flex items-center gap-2 cursor-pointer text-slate-700">
-            <input id="opt-only-selected" type="checkbox" class="rounded border-slate-300 accent-slate-900" />
+          <label class="check-label">
+            <input id="chkGroupCat" type="checkbox" checked />
+            <span>Kelompokkan per kategori</span>
+          </label>
+          <label class="check-label">
+            <input id="chkOnlySelected" type="checkbox" />
             <span>Cetak/Export hanya yg dicentang</span>
           </label>
         </div>
       </div>
 
-      <!-- CARD 3: TABEL DATA DARI SUPABASE -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
-        <div class="p-3 border-b border-slate-200 flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-slate-900">
+      <!-- 3. Data PLU (Supabase) -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <div class="card-title-wrap">
+            <h2 class="card-title">
               3. Data PLU (Supabase)
-              <span id="table-count-badge" class="ml-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-700">0</span>
+              <span id="dbCountBadge" class="badge-count">0</span>
             </h2>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-delete-selected" type="button"
-                class="hidden px-2 py-1 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
-                Hapus Terpilih (<span id="selected-count">0</span>)
-              </button>
-              <button id="btn-delete-all" type="button"
-                class="px-2 py-1 rounded text-[11px] font-semibold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition disabled:opacity-40"
-                title="Hapus semua data di tabel Supabase">
-                Kosongkan DB
-              </button>
-            </div>
           </div>
-
-          <input id="search-input" type="text" placeholder="Cari PLU atau nama barang..."
-            class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
+          <button id="btnClearDb" class="btn btn-link-danger" type="button">Kosongkan DB</button>
         </div>
 
-        <div class="overflow-x-auto overflow-y-auto custom-scroll max-h-[420px]">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-900 text-white sticky top-0 z-10">
+        <div id="dbAlert" class="alert" role="alert"></div>
+
+        <div class="filter-bar">
+          <input
+            id="searchInput"
+            class="input"
+            type="search"
+            placeholder="Cari kategori, PLU, atau nama barang..."
+            aria-label="Cari data PLU"
+          />
+          <select id="filterKategori" class="select" aria-label="Filter kategori">
+            <option value="">Semua Kategori</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <th class="w-8 px-2.5 py-2 text-center">
-                  <input id="check-all" type="checkbox" class="rounded accent-amber-400 cursor-pointer" title="Pilih semua baris yang tampil" />
-                </th>
-                <th class="w-32 px-2 py-2 font-semibold">PLU</th>
-                <th class="px-2 py-2 font-semibold">Nama Barang</th>
-                <th class="w-16 px-2 py-2 text-center font-semibold">Aksi</th>
+                <th><input id="chkAll" type="checkbox" title="Pilih semua yang tampil" /></th>
+                <th>Kategori</th>
+                <th>PLU</th>
+                <th>Nama Barang</th>
+                <th class="col-action">Aksi</th>
               </tr>
             </thead>
-            <tbody id="table-body" class="divide-y divide-slate-100">
+            <tbody id="tableBody">
               <tr>
-                <td colspan="4" class="px-4 py-8 text-center text-slate-400 text-xs">Memuat data dari Supabase...</td>
+                <td colspan="5" class="table-empty">Memuat data dari Supabase...</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div class="px-3 py-2 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between gap-2">
-          <span>Edit langsung di tabel → tekan Enter / keluar kolom untuk simpan ke Supabase.</span>
-          <span id="last-sync-text" class="shrink-0 font-mono text-[10px]"></span>
-        </div>
-      </div>
 
-    </section>
-
-    <!-- ==================== PANEL KANAN: PRATINJAU LABEL A4 ==================== -->
-    <section class="lg:col-span-7 flex flex-col gap-3">
-      <div class="no-print bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm font-bold text-slate-900">Pratinjau Label A4</h2>
-          <p class="text-[11px] text-slate-500" id="preview-meta">0 label • 0 halaman A4 • Format Code 128</p>
-        </div>
-        <div class="flex items-center gap-2 text-xs">
-          <button id="btn-prev-page" type="button" class="px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100 disabled:opacity-40">←</button>
-          <span id="preview-page-info" class="font-mono text-[11px] text-slate-700 min-w-[82px] text-center">Hal 0 / 0</span>
-          <button id="btn-next-page" type="button" class="px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100 disabled:opacity-40">→</button>
-          <button id="btn-toggle-all-pages" type="button" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">
-            Tampilkan Semua Hal
+        <div class="table-footer">
+          <span>Edit langsung di tabel &rarr; tekan Enter / keluar kolom untuk simpan ke Supabase.</span>
+          <button id="btnSync" class="sync-status" type="button" title="Klik untuk sinkronisasi ulang dari Supabase">
+            <span id="syncDot" class="sync-dot busy"></span>
+            <span id="syncText">Memuat...</span>
           </button>
         </div>
       </div>
 
-      <!-- Kontainer Lembar A4 -->
-      <div id="print-wrapper" class="custom-scroll overflow-y-auto max-h-[82vh] px-1">
-        <div id="a4-pages-container">
-          <div class="a4-page items-center justify-center text-slate-400 text-sm">
-            Memuat pratinjau barcode...
+    </section>
+
+    <!-- Right Live A4 Preview -->
+    <aside class="right-col">
+      <div class="card preview-card">
+        <div class="preview-header-block">
+          <div class="card-header" style="margin-bottom: 4px;">
+            <div class="card-title-wrap">
+              <h2 class="card-title">Pratinjau Label A4</h2>
+              <p id="previewMeta" class="card-subtitle">0 label siap cetak</p>
+            </div>
+          </div>
+
+          <div class="preview-actions">
+            <button id="btnExportPdf" class="btn btn-navy btn-sm" type="button">
+              Export PDF A4
+            </button>
+            <button id="btnExportExcel" class="btn btn-green btn-sm" type="button">
+              Export Excel
+            </button>
+            <button id="btnPrint" class="btn btn-outline btn-sm" type="button">
+              Cetak Browser
+            </button>
+          </div>
+        </div>
+
+        <div id="previewScroll" class="preview-scroll">
+          <div class="a4-sheet">
+            <div class="preview-empty">Memuat pratinjau barcode...</div>
           </div>
         </div>
       </div>
-    </section>
-
+    </aside>
   </main>
 
-  <!-- ==================== MODAL INFO & DIAGNOSTIK SUPABASE ==================== -->
-  <div id="modal-db" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 class="text-sm font-bold">Status &amp; Konfigurasi Supabase</h3>
-        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
-      </div>
-      <div class="p-5 space-y-3 text-xs">
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Project URL (tanpa /rest/v1/)</label>
-          <input id="modal-db-url" type="text" readonly class="w-full px-3 py-2 font-mono text-[11px] bg-slate-100 border border-slate-200 rounded-lg text-slate-800" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Tabel</label>
-            <input id="modal-db-table" type="text" readonly class="w-full px-3 py-2 font-mono text-[11px] bg-slate-100 border border-slate-200 rounded-lg text-slate-800" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">API Key (Publishable)</label>
-            <input id="modal-db-key" type="text" readonly class="w-full px-3 py-2 font-mono text-[11px] bg-slate-100 border border-slate-200 rounded-lg text-slate-800" />
-          </div>
-        </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-        <div id="modal-db-log" class="p-3 rounded-lg bg-slate-50 border border-slate-200 font-mono text-[11px] text-slate-700 whitespace-pre-wrap max-h-40 overflow-y-auto">Belum ada diagnostik.</div>
-
-        <div class="text-[11px] text-slate-500 leading-relaxed">
-          Untuk mengganti URL atau API Key Supabase secara permanen, edit blok
-          <span class="font-mono font-semibold text-slate-800">SUPABASE_CONFIG</span>
-          di bagian paling atas tag <span class="font-mono">&lt;script&gt;</span> pada file <span class="font-mono">index.html</span>.
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button id="btn-test-conn" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">
-            Tes Koneksi Sekarang
-          </button>
-          <button id="btn-close-modal-2" type="button" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">
-            Tutup
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
-
-  <!-- ==================== JAVASCRIPT UTAMA ==================== -->
   <script>
     // =========================================================================
-    // [LOKASI KONFIGURASI SUPABASE]
-    // Ganti nilai di bawah ini jika suatu saat proyek Supabase Anda berpindah.
-    // PENTING: URL memakai Project URL utama (TANPA akhiran "/rest/v1/").
+    // 1. KONFIGURASI SUPABASE
     // =========================================================================
-    const SUPABASE_CONFIG = {
-      URL: "https://jttrhpfulgovczsxdwdl.supabase.co",
-      PUBLISHABLE_KEY: "sb_publishable_4aVWsMXNXT778tbrXgyIZA_DKvz-59f",
-      TABLE_NAME: "plu_items",
+    const SUPABASE_URL = 'https://jttrhpfulgovczsxdwdl.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_4aVWsMXNXT778tbrXgyIZA_DKvz-59f';
+    const TABLE_NAME = 'plu_items';
+
+    const DEFAULT_CATEGORIES = [
+      'KEBUTUHAN POKOK',
+      'MAKANAN DAN MINUMAN',
+      'KEBUTUHAN RUMAH TANGGA'
+    ];
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // =========================================================================
+    // 2. STATE APLIKASI
+    // =========================================================================
+    let allItems = [];
+    let selectedIds = new Set();
+    let isBusy = false;
+
+    const el = {
+      btnTopTemplate: document.getElementById('btnTopTemplate'),
+      btnTopPdf: document.getElementById('btnTopPdf'),
+      btnTopExcel: document.getElementById('btnTopExcel'),
+      btnDownloadTemplate: document.getElementById('btnDownloadTemplate'),
+      dropzone: document.getElementById('dropzone'),
+      fileInput: document.getElementById('fileInput'),
+      uploadAlert: document.getElementById('uploadAlert'),
+      addForm: document.getElementById('addForm'),
+      inputKategori: document.getElementById('inputKategori'),
+      inputPlu: document.getElementById('inputPlu'),
+      inputNama: document.getElementById('inputNama'),
+      btnAdd: document.getElementById('btnAdd'),
+      categoryOptions: document.getElementById('categoryOptions'),
+      barcodeType: document.getElementById('barcodeType'),
+      a4Cols: document.getElementById('a4Cols'),
+      barcodeHeight: document.getElementById('barcodeHeight'),
+      barcodeHeightVal: document.getElementById('barcodeHeightVal'),
+      chkDashed: document.getElementById('chkDashed'),
+      chkGroupCat: document.getElementById('chkGroupCat'),
+      chkOnlySelected: document.getElementById('chkOnlySelected'),
+      dbCountBadge: document.getElementById('dbCountBadge'),
+      btnClearDb: document.getElementById('btnClearDb'),
+      dbAlert: document.getElementById('dbAlert'),
+      searchInput: document.getElementById('searchInput'),
+      filterKategori: document.getElementById('filterKategori'),
+      chkAll: document.getElementById('chkAll'),
+      tableBody: document.getElementById('tableBody'),
+      btnSync: document.getElementById('btnSync'),
+      syncDot: document.getElementById('syncDot'),
+      syncText: document.getElementById('syncText'),
+      previewMeta: document.getElementById('previewMeta'),
+      previewScroll: document.getElementById('previewScroll'),
+      btnExportPdf: document.getElementById('btnExportPdf'),
+      btnExportExcel: document.getElementById('btnExportExcel'),
+      btnPrint: document.getElementById('btnPrint'),
+      toast: document.getElementById('toast')
     };
 
-    // Normalisasi URL otomatis (jaga-jaga bila tertulis /rest/v1/)
-    const CLEAN_SUPABASE_URL = SUPABASE_CONFIG.URL.trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
-
-    // Inisialisasi client Supabase (gunakan nama supabaseClient agar tidak bentrok dengan window.supabase)
-    let supabaseClient = null;
-    try {
-      if (!window.supabase || typeof window.supabase.createClient !== "function") {
-        throw new Error("Library @supabase/supabase-js gagal dimuat dari CDN.");
-      }
-      supabaseClient = window.supabase.createClient(CLEAN_SUPABASE_URL, SUPABASE_CONFIG.PUBLISHABLE_KEY.trim());
-    } catch (initErr) {
-      console.error("Supabase init error:", initErr);
+    // =========================================================================
+    // 3. HELPER UTILITAS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      el.toast.textContent = msg;
+      el.toast.className = 'toast show' + (type === 'err' ? ' err' : type === 'ok' ? ' ok' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.remove('show');
+      }, 3200);
     }
 
-    // =========================================================================
-    // STATE APLIKASI
-    // =========================================================================
-    let dbRows = [];                // Data asli dari Supabase: [{ id, plu, nama_barang }]
-    let selectedIds = new Set();    // ID baris yang dicentang
-    let stagedRows = [];            // Hasil parse upload Excel sebelum disimpan ke Supabase
-    let currentPage = 1;            // Halaman pratinjau A4 aktif
-    let showAllPages = false;       // Default tampil 1 halaman per kali agar ringan
-    let dbConnectionState = "loading"; // "loading" | "ok" | "error"
-    let lastErrorMessage = "";
-    let needsFallbackKategori = false; // Pengaman diam-diam hanya jika kolom kategori lama masih NOT NULL
+    function showAlert(target, type, title, msg) {
+      target.className = `alert show ${type === 'error' ? 'alert-error' : 'alert-success'}`;
+      target.innerHTML = `<div class="alert-title">${escapeHtml(title)}</div><div>${escapeHtml(msg)}</div>`;
+    }
 
-    // =========================================================================
-    // HELPER UMUM
-    // =========================================================================
-    const $ = (id) => document.getElementById(id);
+    function hideAlert(target) {
+      target.className = 'alert';
+      target.innerHTML = '';
+    }
 
     function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    function todayStamp() {
-      const d = new Date();
-      const pad = (n) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    function normalizeKategori(val) {
+      const cleaned = String(val ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+      return cleaned || 'UMUM';
     }
 
-    function timeNowText() {
-      const d = new Date();
-      return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    function normalizePlu(val) {
+      if (typeof val === 'number') {
+        return Number.isInteger(val) ? val.toFixed(0) : String(val).trim();
+      }
+      return String(val ?? '').trim();
     }
 
-    function getRowsPerPage(cols) {
-      if (cols === 2) return 7;   // 14 label / hal
-      if (cols === 4) return 10;  // 40 label / hal
-      return 8;                   // 3 kolom x 8 baris = 24 label / hal
+    function normalizeNama(val) {
+      return String(val ?? '').trim().replace(/\s+/g, ' ');
     }
 
-    function getBarcodeSettings() {
-      return {
-        format: $("opt-format").value,
-        cols: parseInt($("opt-cols").value, 10) || 3,
-        height: parseInt($("opt-height").value, 10) || 42,
-        cutline: $("opt-cutline").checked,
-        onlySelected: $("opt-only-selected").checked,
-      };
+    function formatClock(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(date.getHours())}.${pad(date.getMinutes())}.${pad(date.getSeconds())}`;
     }
 
-    function toast(msg, type = "info", duration = 3500) {
-      const colors = {
-        success: "bg-emerald-700 text-white border-emerald-600",
-        error: "bg-rose-700 text-white border-rose-600",
-        warn: "bg-amber-500 text-slate-950 border-amber-400",
-        info: "bg-slate-900 text-white border-slate-700",
-      };
-      const el = document.createElement("div");
-      el.className = `px-3.5 py-2.5 rounded-lg border shadow-lg text-xs font-medium leading-snug transition-opacity duration-300 ${colors[type] || colors.info}`;
-      el.textContent = msg;
-      $("toast-container").appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = "0";
-        setTimeout(() => el.remove(), 300);
-      }, duration);
-    }
-
-    function setDbStatus(state, text, detail = "") {
-      dbConnectionState = state;
-      const dot = $("db-status-dot");
-      const label = $("db-status-text");
-      lastErrorMessage = detail || "";
-      label.textContent = text;
-      dot.className = "w-2 h-2 rounded-full";
-      if (state === "ok") dot.classList.add("bg-emerald-400");
-      else if (state === "loading") dot.classList.add("bg-amber-400", "animate-pulse");
-      else dot.classList.add("bg-rose-500");
+    function setSyncState(state, text) {
+      el.syncDot.className = 'sync-dot ' + (state === 'ok' ? 'ok' : state === 'err' ? 'err' : 'busy');
+      el.syncText.textContent = text;
     }
 
     function formatSupabaseError(err) {
-      if (!err) return "Error tidak diketahui.";
-      const code = err.code || "";
-      const msg = err.message || String(err);
-      if (code === "23505") {
-        return `PLU sudah ada di database (duplikat).`;
+      const code = err?.code || '';
+      const msg = err?.message || String(err);
+      if (code === '42501') {
+        return {
+          title: 'Gagal memuat dari Supabase',
+          detail: `Akses ditolak RLS (42501). Pastikan policy SELECT/INSERT/UPDATE/DELETE di tabel "${TABLE_NAME}" sudah diizinkan.`
+        };
       }
-      if (code === "42501" || /row-level security/i.test(msg)) {
-        return `Akses ditolak RLS (${code}). Pastikan policy SELECT/INSERT/UPDATE/DELETE di tabel "${SUPABASE_CONFIG.TABLE_NAME}" sudah diizinkan.`;
+      if (code === '42703') {
+        return {
+          title: 'Kolom tidak ditemukan di Supabase (42703)',
+          detail: `Pastikan tabel "${TABLE_NAME}" memiliki kolom id, kategori, plu, dan nama_barang. Detail: ${msg}`
+        };
       }
-      if (code === "PGRST205" || code === "42P01" || /does not exist|not find the table/i.test(msg)) {
-        return `Tabel "${SUPABASE_CONFIG.TABLE_NAME}" tidak ditemukan di Supabase (${code}).`;
-      }
-      if (code === "42703") {
-        return `Kolom tidak cocok di tabel "${SUPABASE_CONFIG.TABLE_NAME}": ${msg}`;
-      }
-      return `${code ? `[${code}] ` : ""}${msg}`;
+      return {
+        title: 'Terjadi kesalahan Supabase',
+        detail: `${code ? '(' + code + ') ' : ''}${msg}`
+      };
     }
 
-    function isValidEan13(code) {
-      const clean = String(code ?? "").trim();
-      if (!/^\d{12,13}$/.test(clean)) return false;
-      if (clean.length === 12) return true;
-      let sum = 0;
-      for (let i = 0; i < 12; i++) {
-        sum += parseInt(clean[i], 10) * (i % 2 === 0 ? 1 : 3);
+    function getUniqueCategories() {
+      const set = new Set(DEFAULT_CATEGORIES);
+      for (const item of allItems) {
+        if (item.kategori) set.add(normalizeKategori(item.kategori));
       }
-      const check = (10 - (sum % 10)) % 10;
-      return check === parseInt(clean[12], 10);
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
     }
 
-    function getFilteredRows() {
-      const q = $("search-input").value.trim().toLowerCase();
-      if (!q) return dbRows;
-      return dbRows.filter(
-        (r) =>
-          String(r.plu || "").toLowerCase().includes(q) ||
-          String(r.nama_barang || "").toLowerCase().includes(q)
-      );
+    function getItemCategoriesOnly() {
+      const set = new Set();
+      for (const item of allItems) {
+        set.add(normalizeKategori(item.kategori));
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
     }
 
-    function getTargetOutputRows() {
-      const { onlySelected } = getBarcodeSettings();
-      if (onlySelected) {
-        return dbRows.filter((r) => selectedIds.has(String(r.id)));
-      }
-      return getFilteredRows();
+    function getFilteredItems() {
+      const q = el.searchInput.value.trim().toLowerCase();
+      const katFilter = el.filterKategori.value;
+      return allItems.filter((item) => {
+        const kat = normalizeKategori(item.kategori);
+        if (katFilter && kat !== katFilter) return false;
+        if (!q) return true;
+        return (
+          kat.toLowerCase().includes(q) ||
+          String(item.plu || '').toLowerCase().includes(q) ||
+          String(item.nama_barang || '').toLowerCase().includes(q)
+        );
+      });
     }
 
-    // =========================================================================
-    // OPERASI DATABASE SUPABASE (SUMBER DATA UTAMA)
-    // =========================================================================
-    async function loadFromSupabase(showToast = false) {
-      if (!supabaseClient) {
-        setDbStatus("error", "Supabase Gagal Init", "Library supabase-js tidak termuat.");
-        $("table-body").innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-rose-600 text-xs">Library Supabase gagal dimuat. Periksa koneksi internet lalu refresh halaman.</td></tr>`;
-        return false;
+    function getExportItems() {
+      const filtered = getFilteredItems();
+      const base = el.chkOnlySelected.checked
+        ? filtered.filter((item) => selectedIds.has(item.id))
+        : filtered;
+
+      const sorted = [...base];
+      if (el.chkGroupCat.checked) {
+        sorted.sort((a, b) => {
+          const ka = normalizeKategori(a.kategori);
+          const kb = normalizeKategori(b.kategori);
+          if (ka !== kb) return ka.localeCompare(kb, 'id');
+          return String(a.nama_barang || '').localeCompare(String(b.nama_barang || ''), 'id');
+        });
       }
+      return sorted;
+    }
 
-      setDbStatus("loading", "Memuat data DB...");
-      $("btn-refresh-db").disabled = true;
+    function groupByKategori(items) {
+      const map = new Map();
+      for (const item of items) {
+        const k = normalizeKategori(item.kategori);
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(item);
+      }
+      return Array.from(map.entries()).map(([kategori, rows]) => ({ kategori, rows }));
+    }
 
-      try {
-        // Pagination otomatis Supabase (atasi batas default 1000 baris)
-        const allRows = [];
-        const pageSize = 1000;
-        let from = 0;
-
-        while (true) {
-          const { data, error } = await supabaseClient
-            .from(SUPABASE_CONFIG.TABLE_NAME)
-            .select("id, plu, nama_barang")
-            .order("plu", { ascending: true })
-            .range(from, from + pageSize - 1);
-
-          if (error) throw error;
-          if (!data || data.length === 0) break;
-          allRows.push(...data);
-          if (data.length < pageSize) break;
-          from += pageSize;
+    function resolveBarcodeFormat(plu, requestedFormat) {
+      const clean = String(plu || '').trim();
+      if (requestedFormat === 'EAN13') {
+        if (/^\d{12,13}$/.test(clean)) return { format: 'EAN13', fallback: false };
+        return { format: 'CODE128', fallback: true };
+      }
+      if (requestedFormat === 'CODE39') {
+        if (/^[0-9A-Z\-. $/+%]+$/i.test(clean) && clean.length > 0) {
+          return { format: 'CODE39', fallback: false };
         }
+        return { format: 'CODE128', fallback: true };
+      }
+      return { format: 'CODE128', fallback: false };
+    }
 
-        dbRows = allRows.map((r) => ({
-          id: r.id,
-          plu: String(r.plu ?? "").trim(),
-          nama_barang: String(r.nama_barang ?? "").trim(),
+    function renderBarcodeToCanvas(plu, requestedFormat, heightPx, scale = 3) {
+      const { format, fallback } = resolveBarcodeFormat(plu, requestedFormat);
+      const canvas = document.createElement('canvas');
+      const value = format === 'CODE39' ? String(plu).toUpperCase() : String(plu);
+      try {
+        JsBarcode(canvas, value, {
+          format,
+          width: 2 * scale,
+          height: Math.max(24, heightPx) * scale,
+          displayValue: true,
+          fontSize: 13 * scale,
+          textMargin: 3 * scale,
+          margin: 6 * scale,
+          background: '#ffffff',
+          lineColor: '#000000'
+        });
+        return { canvas, format, fallback, ok: true };
+      } catch (e) {
+        // Fallback terakhir ke CODE128 bila nilai tetap ditolak JsBarcode
+        try {
+          JsBarcode(canvas, String(plu), {
+            format: 'CODE128',
+            width: 2 * scale,
+            height: Math.max(24, heightPx) * scale,
+            displayValue: true,
+            fontSize: 13 * scale,
+            textMargin: 3 * scale,
+            margin: 6 * scale,
+            background: '#ffffff',
+            lineColor: '#000000'
+          });
+          return { canvas, format: 'CODE128', fallback: true, ok: true };
+        } catch (err2) {
+          return { canvas: null, format, fallback: true, ok: false };
+        }
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    // =========================================================================
+    // 4. OPERASI SUPABASE (CRUD)
+    // =========================================================================
+    async function loadFromSupabase() {
+      setSyncState('busy', 'Sinkronisasi...');
+      try {
+        const { data, error } = await sb
+          .from(TABLE_NAME)
+          .select('id, kategori, plu, nama_barang, created_at, updated_at')
+          .order('kategori', { ascending: true })
+          .order('nama_barang', { ascending: true });
+
+        if (error) throw error;
+
+        allItems = (data || []).map((row) => ({
+          ...row,
+          kategori: normalizeKategori(row.kategori),
+          plu: normalizePlu(row.plu),
+          nama_barang: normalizeNama(row.nama_barang)
         }));
 
         // Bersihkan selectedIds yang sudah tidak ada
-        const validIdSet = new Set(dbRows.map((r) => String(r.id)));
-        selectedIds = new Set([...selectedIds].filter((id) => validIdSet.has(id)));
+        const validIds = new Set(allItems.map((i) => i.id));
+        selectedIds = new Set(Array.from(selectedIds).filter((id) => validIds.has(id)));
 
-        setDbStatus("ok", `Supabase Aktif • ${dbRows.length} data`);
-        $("last-sync-text").textContent = `Sync ${timeNowText()}`;
-        renderAll();
-        if (showToast) toast(`Berhasil memuat ${dbRows.length} data dari Supabase.`, "success");
-        return true;
+        hideAlert(el.dbAlert);
+        setSyncState('ok', `Sync ${formatClock()}`);
+        refreshUI();
       } catch (err) {
-        const msg = formatSupabaseError(err);
-        setDbStatus("error", "Gagal Konek DB", msg);
-        $("table-body").innerHTML = `
-          <tr>
-            <td colspan="4" class="px-4 py-6 text-center text-xs text-rose-700 bg-rose-50">
-              <div class="font-bold mb-1">Gagal memuat dari Supabase</div>
-              <div class="text-[11px]">${escapeHtml(msg)}</div>
-            </td>
-          </tr>`;
+        console.error(err);
+        const f = formatSupabaseError(err);
+        showAlert(el.dbAlert, 'error', f.title, f.detail);
+        setSyncState('err', 'Gagal sync');
+        el.tableBody.innerHTML = '<tr><td colspan="5" class="table-empty">Data gagal dimuat. Cek pesan error di atas.</td></tr>';
         renderPreview();
-        toast(msg, "error", 5500);
-        return false;
-      } finally {
-        $("btn-refresh-db").disabled = false;
-      }
-    }
-
-    function buildPayloadRow(plu, nama_barang) {
-      const obj = { plu: String(plu).trim(), nama_barang: String(nama_barang).trim() };
-      if (needsFallbackKategori) obj.kategori = "-";
-      return obj;
-    }
-
-    async function upsertBatchWithFallback(rawBatch) {
-      let payload = rawBatch.map((r) => buildPayloadRow(r.plu, r.nama_barang));
-
-      let res = await supabaseClient
-        .from(SUPABASE_CONFIG.TABLE_NAME)
-        .upsert(payload, { onConflict: "plu" });
-
-      // Fallback 1: Jika kolom kategori lama di Supabase masih NOT NULL tanpa default
-      if (res.error && res.error.code === "23502" && /kategori/i.test(res.error.message || "")) {
-        needsFallbackKategori = true;
-        payload = rawBatch.map((r) => ({ plu: String(r.plu).trim(), nama_barang: String(r.nama_barang).trim(), kategori: "-" }));
-        res = await supabaseClient
-          .from(SUPABASE_CONFIG.TABLE_NAME)
-          .upsert(payload, { onConflict: "plu" });
-      }
-
-      // Fallback 2: Jika kolom plu di tabel belum diberi constraint UNIQUE (error 42P10)
-      if (res.error && res.error.code === "42P10") {
-        const existingMap = new Map(dbRows.map((r) => [String(r.plu).trim(), r.id]));
-        const toInsert = [];
-        const toUpdate = [];
-        for (const r of payload) {
-          const exId = existingMap.get(String(r.plu).trim());
-          if (exId !== undefined) toUpdate.push({ id: exId, row: r });
-          else toInsert.push(r);
-        }
-        if (toInsert.length > 0) {
-          const ins = await supabaseClient.from(SUPABASE_CONFIG.TABLE_NAME).insert(toInsert);
-          if (ins.error) throw ins.error;
-        }
-        for (const item of toUpdate) {
-          const upd = await supabaseClient
-            .from(SUPABASE_CONFIG.TABLE_NAME)
-            .update({ nama_barang: item.row.nama_barang })
-            .eq("id", item.id);
-          if (upd.error) throw upd.error;
-        }
-        return { fallbackNoUnique: true };
-      }
-
-      if (res.error) throw res.error;
-      return { fallbackNoUnique: false };
-    }
-
-    async function pushStagedToSupabase() {
-      if (!stagedRows.length) return;
-      if (!supabaseClient) {
-        toast("Koneksi Supabase belum siap.", "error");
-        return;
-      }
-
-      const btn = $("btn-push-supabase");
-      const wrap = $("upload-progress-wrap");
-      const bar = $("upload-progress-bar");
-      const lbl = $("upload-progress-label");
-      const pct = $("upload-progress-pct");
-
-      btn.disabled = true;
-      wrap.classList.remove("hidden");
-
-      const BATCH_SIZE = 200;
-      let done = 0;
-      let usedNoUniqueFallback = false;
-
-      try {
-        for (let i = 0; i < stagedRows.length; i += BATCH_SIZE) {
-          const chunk = stagedRows.slice(i, i + BATCH_SIZE);
-          const result = await upsertBatchWithFallback(chunk);
-          if (result.fallbackNoUnique) usedNoUniqueFallback = true;
-
-          done += chunk.length;
-          const p = Math.round((done / stagedRows.length) * 100);
-          bar.style.width = `${p}%`;
-          pct.textContent = `${p}%`;
-          lbl.textContent = `Menyimpan ${done} / ${stagedRows.length} baris...`;
-        }
-
-        const totalSaved = stagedRows.length;
-        clearStaging();
-        await loadFromSupabase(false);
-        let msg = `Berhasil menyimpan ${totalSaved} baris ke Supabase!`;
-        if (usedNoUniqueFallback) {
-          msg += " (Disarankan menambahkan UNIQUE constraint pada kolom plu di SQL agar upsert lebih cepat.)";
-        }
-        toast(msg, "success", 4500);
-      } catch (err) {
-        const msg = formatSupabaseError(err);
-        toast(`Gagal simpan ke Supabase: ${msg}`, "error", 6000);
-      } finally {
-        btn.disabled = false;
-        wrap.classList.add("hidden");
-        bar.style.width = "0%";
       }
     }
 
     async function addSingleItem(e) {
       e.preventDefault();
-      const plu = $("input-single-plu").value.trim();
-      const nama = $("input-single-name").value.trim();
-      if (!plu || !nama) return;
+      if (isBusy) return;
 
-      const btn = $("btn-add-single");
-      btn.disabled = true;
-      try {
-        await upsertBatchWithFallback([{ plu, nama_barang: nama }]);
-        $("input-single-plu").value = "";
-        $("input-single-name").value = "";
-        await loadFromSupabase(false);
-        toast(`PLU ${plu} tersimpan di Supabase.`, "success");
-      } catch (err) {
-        toast(`Gagal menyimpan: ${formatSupabaseError(err)}`, "error", 5000);
-      } finally {
-        btn.disabled = false;
-      }
-    }
+      const kategori = normalizeKategori(el.inputKategori.value);
+      const plu = normalizePlu(el.inputPlu.value);
+      const nama_barang = normalizeNama(el.inputNama.value);
 
-    async function updateRowInSupabase(id, newPlu, newName) {
-      const plu = String(newPlu).trim();
-      const nama_barang = String(newName).trim();
       if (!plu || !nama_barang) {
-        toast("PLU dan Nama Barang tidak boleh kosong.", "warn");
-        renderTable();
+        showToast('PLU dan Nama Barang wajib diisi.', 'err');
         return;
       }
 
-      const old = dbRows.find((r) => String(r.id) === String(id));
-      if (old && old.plu === plu && old.nama_barang === nama_barang) return;
+      isBusy = true;
+      el.btnAdd.disabled = true;
+      el.btnAdd.textContent = 'Menyimpan...';
+      setSyncState('busy', 'Menyimpan...');
 
       try {
-        const { error } = await supabaseClient
-          .from(SUPABASE_CONFIG.TABLE_NAME)
-          .update({ plu, nama_barang })
-          .eq("id", id);
-        if (error) throw error;
+        const existing = allItems.find((item) => item.plu === plu);
+        if (existing) {
+          const { data, error } = await sb
+            .from(TABLE_NAME)
+            .update({
+              kategori,
+              nama_barang,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existing.id)
+            .select('id, kategori, plu, nama_barang, created_at, updated_at')
+            .single();
 
-        if (old) {
-          old.plu = plu;
-          old.nama_barang = nama_barang;
-        }
-        $("last-sync-text").textContent = `Update ${timeNowText()}`;
-        renderPreview();
-        toast(`Perubahan PLU ${plu} tersimpan.`, "success", 2000);
-      } catch (err) {
-        toast(`Gagal update: ${formatSupabaseError(err)}`, "error", 5000);
-        renderTable();
-      }
-    }
-
-    async function deleteRowInSupabase(id) {
-      const row = dbRows.find((r) => String(r.id) === String(id));
-      if (!row) return;
-      if (!confirm(`Hapus PLU "${row.plu}" (${row.nama_barang}) dari database Supabase?`)) return;
-
-      try {
-        const { error } = await supabaseClient
-          .from(SUPABASE_CONFIG.TABLE_NAME)
-          .delete()
-          .eq("id", id);
-        if (error) throw error;
-
-        dbRows = dbRows.filter((r) => String(r.id) !== String(id));
-        selectedIds.delete(String(id));
-        setDbStatus("ok", `Supabase Aktif • ${dbRows.length} data`);
-        renderAll();
-        toast(`PLU ${row.plu} dihapus dari Supabase.`, "success", 2200);
-      } catch (err) {
-        toast(`Gagal hapus: ${formatSupabaseError(err)}`, "error", 5000);
-      }
-    }
-
-    async function deleteSelectedInSupabase() {
-      const ids = [...selectedIds];
-      if (!ids.length) return;
-      if (!confirm(`Hapus ${ids.length} baris terpilih secara permanen dari Supabase?`)) return;
-
-      try {
-        const CHUNK = 100;
-        for (let i = 0; i < ids.length; i += CHUNK) {
-          const part = ids.slice(i, i + CHUNK);
-          const { error } = await supabaseClient
-            .from(SUPABASE_CONFIG.TABLE_NAME)
-            .delete()
-            .in("id", part);
           if (error) throw error;
-        }
-        selectedIds.clear();
-        await loadFromSupabase(false);
-        toast(`${ids.length} data berhasil dihapus dari Supabase.`, "success");
-      } catch (err) {
-        toast(`Gagal hapus terpilih: ${formatSupabaseError(err)}`, "error", 5000);
-      }
-    }
-
-    async function deleteAllInSupabase() {
-      if (!dbRows.length) return;
-      if (!confirm(`PERINGATAN: Kosongkan seluruh ${dbRows.length} data di tabel Supabase "${SUPABASE_CONFIG.TABLE_NAME}"?`)) return;
-
-      try {
-        const ids = dbRows.map((r) => r.id);
-        const CHUNK = 150;
-        for (let i = 0; i < ids.length; i += CHUNK) {
-          const part = ids.slice(i, i + CHUNK);
-          const { error } = await supabaseClient
-            .from(SUPABASE_CONFIG.TABLE_NAME)
-            .delete()
-            .in("id", part);
-          if (error) throw error;
-        }
-        selectedIds.clear();
-        await loadFromSupabase(false);
-        toast("Seluruh data berhasil dikosongkan dari Supabase.", "success");
-      } catch (err) {
-        toast(`Gagal mengosongkan DB: ${formatSupabaseError(err)}`, "error", 5000);
-      }
-    }
-
-    // =========================================================================
-    // DOWNLOAD TEMPLATE EXCEL (.xlsx — 2 Sheet: Data_PLU & Panduan_Upload)
-    // =========================================================================
-    async function downloadTemplateExcel() {
-      try {
-        if (!window.ExcelJS) throw new Error("Library ExcelJS belum termuat.");
-        const wb = new ExcelJS.Workbook();
-        wb.creator = "PLU Barcode Studio";
-
-        // Sheet 1: Data_PLU
-        const ws = wb.addWorksheet("Data_PLU");
-        ws.columns = [
-          { header: "PLU", key: "plu", width: 24 },
-          { header: "Nama Barang", key: "nama_barang", width: 50 },
-        ];
-
-        const headerRow = ws.getRow(1);
-        headerRow.height = 28;
-        headerRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
-          cell.font = { color: { argb: "FFFFFFFF" }, bold: true, size: 11 };
-          cell.alignment = { vertical: "middle", horizontal: "center" };
-        });
-
-        const samples = [
-          { plu: "00123456", nama_barang: "Gula Pasir Putih 1 Kg" },
-          { plu: "8992761136024", nama_barang: "Indomie Goreng Original 85g" },
-          { plu: "8996001301012", nama_barang: "Minyak Goreng Pouch 2 L" },
-        ];
-        samples.forEach((s, idx) => {
-          const r = ws.addRow(s);
-          r.height = 23;
-          const bg = idx % 2 === 1 ? "FFF8FAFC" : "FFFFFFFF";
-          r.getCell(1).numFmt = "@";
-          r.getCell(1).font = { name: "Consolas", size: 11, color: { argb: "FF0F172A" } };
-          r.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
-          r.getCell(1).alignment = { vertical: "middle", horizontal: "center" };
-          r.getCell(2).font = { size: 11, color: { argb: "FF1E293B" } };
-          r.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: bg } };
-          r.getCell(2).alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-        });
-
-        // Kunci kolom A baris 5-1000 sebagai Text (@) agar angka 0 depan PLU tidak hilang
-        for (let i = 5; i <= 1000; i++) {
-          const c = ws.getCell(i, 1);
-          c.numFmt = "@";
-          c.alignment = { vertical: "middle", horizontal: "center" };
-        }
-        ws.getColumn(1).numFmt = "@";
-        ws.views = [{ state: "frozen", ySplit: 1 }];
-        ws.autoFilter = "A1:B4";
-
-        // Sheet 2: Panduan_Upload
-        const wg = wb.addWorksheet("Panduan_Upload");
-        wg.columns = [
-          { width: 6 },
-          { width: 76 },
-          { width: 18 },
-        ];
-        wg.mergeCells("A1:C1");
-        const titleCell = wg.getCell("A1");
-        titleCell.value = "PANDUAN PENGISIAN TEMPLATE PLU BARCODE";
-        titleCell.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
-        titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
-        titleCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-        wg.getRow(1).height = 30;
-
-        wg.getCell("A3").value = "Info";
-        wg.getCell("A3").font = { bold: true, size: 10 };
-        wg.getCell("A3").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFEF3C7" } };
-        wg.getCell("A3").alignment = { vertical: "middle", horizontal: "center" };
-        wg.getCell("B3").value = "Jumlah baris PLU terisi di sheet 'Data_PLU' (termasuk 3 contoh):";
-        wg.getCell("B3").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
-        wg.getCell("B3").alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-        wg.getCell("C3").value = { formula: "COUNTA(Data_PLU!A2:A1000)" };
-        wg.getCell("C3").font = { name: "Consolas", bold: true, size: 12 };
-        wg.getCell("C3").fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
-        wg.getCell("C3").alignment = { vertical: "middle", horizontal: "center" };
-        wg.getRow(3).height = 24;
-
-        const steps = [
-          "Isi data hanya di sheet 'Data_PLU'. Baris 1 jangan diubah: kolom A = PLU, kolom B = Nama Barang.",
-          "Hapus atau timpa 3 baris contoh (baris 2-4) dengan daftar PLU toko Anda.",
-          "Kolom PLU sudah dikunci format Text (@) sampai baris 1.000 agar angka 0 depan tidak hilang.",
-          "Jika copy-paste dari file Excel lain, gunakan Paste Special -> Values.",
-          "Tidak perlu menambahkan kolom Kategori atau Harga.",
-          "PLU duplikat di dalam satu file akan otomatis digabung (diambil baris terakhir).",
-          "Format default Code 128 cocok untuk PLU bebas; EAN-13 membutuhkan 12-13 digit angka valid.",
-          "Simpan file .xlsx -> unggah ke PLU Barcode Studio -> klik 'Simpan ke Database Supabase'.",
-        ];
-        steps.forEach((txt, idx) => {
-          const rIdx = idx + 5;
-          wg.getCell(`A${rIdx}`).value = idx + 1;
-          wg.getCell(`A${rIdx}`).font = { bold: true, color: { argb: "FFFFFFFF" } };
-          wg.getCell(`A${rIdx}`).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
-          wg.getCell(`A${rIdx}`).alignment = { vertical: "middle", horizontal: "center" };
-          wg.mergeCells(`B${rIdx}:C${rIdx}`);
-          wg.getCell(`B${rIdx}`).value = txt;
-          wg.getCell(`B${rIdx}`).alignment = { vertical: "middle", horizontal: "left", wrapText: true, indent: 1 };
-          wg.getRow(rIdx).height = 26;
-        });
-
-        const buffer = await wb.xlsx.writeBuffer();
-        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "Template_PLU_Barcode.xlsx";
-        a.click();
-        URL.revokeObjectURL(url);
-        toast("Template_PLU_Barcode.xlsx berhasil diunduh.", "success");
-      } catch (err) {
-        toast(`Gagal membuat template: ${err.message}`, "error");
-      }
-    }
-
-    // =========================================================================
-    // PARSE FILE UPLOAD EXCEL (.xlsx / .xls / .csv)
-    // =========================================================================
-    function cellToCleanString(ws, r, c) {
-      const addr = XLSX.utils.encode_cell({ r, c });
-      const cell = ws[addr];
-      if (!cell || cell.v === undefined || cell.v === null) return "";
-      if (cell.t === "s" || cell.t === "b") return String(cell.v).trim();
-      if (cell.t === "n") {
-        // Pertahankan leading zero hanya jika teks tampilan murni digit (tanpa koma ribuan / E+)
-        const formatted = cell.w ? String(cell.w).trim() : "";
-        if (/^\d+$/.test(formatted)) {
-          return formatted;
-        }
-        return Number.isInteger(cell.v) ? cell.v.toFixed(0) : String(cell.v).trim();
-      }
-      return String(cell.w ?? cell.v).trim();
-    }
-
-    function renderStagingPreview() {
-      const body = $("staging-preview-body");
-      const more = $("staging-preview-more");
-      const sample = stagedRows.slice(0, 5);
-      body.innerHTML = sample
-        .map(
-          (r) => `
-          <tr>
-            <td class="px-2 py-1 font-mono text-slate-900 whitespace-nowrap">${escapeHtml(r.plu)}</td>
-            <td class="px-2 py-1 text-slate-700 truncate max-w-[200px]">${escapeHtml(r.nama_barang)}</td>
-          </tr>`
-        )
-        .join("");
-
-      const rest = stagedRows.length - sample.length;
-      if (rest > 0) {
-        more.textContent = `...dan ${rest} baris lainnya siap disimpan.`;
-        more.classList.remove("hidden");
-      } else {
-        more.classList.add("hidden");
-      }
-    }
-
-    async function handleFileUpload(file) {
-      if (!file) return;
-      if (!window.XLSX) {
-        toast("Library pembaca Excel (SheetJS) gagal dimuat.", "error");
-        return;
-      }
-
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array", raw: true });
-        if (!wb.SheetNames.length) throw new Error("File Excel tidak memiliki sheet.");
-
-        // Prioritaskan sheet 'Data_PLU' bila user memakai template resmi
-        const targetSheetName =
-          wb.SheetNames.find((n) => n.trim().toLowerCase() === "data_plu") || wb.SheetNames[0];
-        const ws = wb.Sheets[targetSheetName];
-        const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
-
-        // Deteksi header di baris 1 (PLU & Nama Barang)
-        const headers = [];
-        for (let c = range.s.c; c <= range.e.c; c++) {
-          headers.push(cellToCleanString(ws, range.s.r, c).toLowerCase());
-        }
-
-        let pluCol = headers.findIndex((h) => h === "plu" || h.includes("kode plu") || h === "kode" || h.includes("barcode"));
-        let nameCol = headers.findIndex((h) => h.includes("nama barang") || h.includes("nama produk") || h === "nama" || h.includes("deskripsi") || h === "item" || h === "produk");
-
-        let startRow = range.s.r + 1;
-        // Fallback jika file tidak memiliki baris header standar
-        if (pluCol === -1 || nameCol === -1) {
-          pluCol = 0;
-          nameCol = headers.length > 1 ? 1 : 0;
-          const looksLikeHeader = headers[0] === "plu" || headers[0] === "kode";
-          if (!looksLikeHeader) startRow = range.s.r;
-        }
-
-        const dedupMap = new Map();
-        let skippedEmpty = 0;
-        let dupInFile = 0;
-
-        for (let r = startRow; r <= range.e.r; r++) {
-          const plu = cellToCleanString(ws, r, range.s.c + pluCol);
-          const nama = cellToCleanString(ws, r, range.s.c + nameCol);
-          if (!plu && !nama) continue;
-          if (!plu || !nama) {
-            skippedEmpty++;
-            continue;
-          }
-          if (dedupMap.has(plu)) dupInFile++;
-          dedupMap.set(plu, nama);
-        }
-
-        if (dedupMap.size === 0) {
-          toast("Tidak ada baris valid (PLU & Nama Barang) ditemukan di file tersebut.", "warn", 4500);
-          return;
-        }
-
-        stagedRows = [...dedupMap.entries()].map(([plu, nama_barang]) => ({ plu, nama_barang }));
-
-        // Hitung data baru vs update dibanding Supabase saat ini
-        const existingPlus = new Set(dbRows.map((r) => String(r.plu).trim()));
-        let newCount = 0;
-        let updCount = 0;
-        stagedRows.forEach((row) => {
-          if (existingPlus.has(row.plu)) updCount++;
-          else newCount++;
-        });
-
-        $("staging-filename").textContent = `${file.name} (${targetSheetName})`;
-        $("staging-total").textContent = stagedRows.length;
-        $("staging-new").textContent = newCount;
-        $("staging-update").textContent = updCount;
-        renderStagingPreview();
-
-        const warnings = [];
-        if (dupInFile > 0) warnings.push(`${dupInFile} PLU duplikat di dalam file digabung (diambil baris terakhir).`);
-        if (skippedEmpty > 0) warnings.push(`${skippedEmpty} baris dilewati karena PLU atau Nama kosong.`);
-        if (getBarcodeSettings().format === "EAN13") {
-          const badEan = stagedRows.filter((r) => !isValidEan13(r.plu)).length;
-          if (badEan > 0) warnings.push(`${badEan} PLU bukan format EAN-13 valid (12-13 digit angka).`);
-        }
-
-        const warnEl = $("staging-warning");
-        if (warnings.length > 0) {
-          warnEl.textContent = "Catatan: " + warnings.join(" ");
-          warnEl.classList.remove("hidden");
+          const idx = allItems.findIndex((i) => i.id === existing.id);
+          if (idx >= 0) allItems[idx] = { ...data, kategori: normalizeKategori(data.kategori) };
+          showToast(`PLU ${plu} diperbarui (${kategori}).`, 'ok');
         } else {
-          warnEl.classList.add("hidden");
+          const { data, error } = await sb
+            .from(TABLE_NAME)
+            .insert({ kategori, plu, nama_barang })
+            .select('id, kategori, plu, nama_barang, created_at, updated_at')
+            .single();
+
+          if (error) throw error;
+          allItems.push({ ...data, kategori: normalizeKategori(data.kategori) });
+          showToast(`PLU ${plu} ditambahkan ke ${kategori}.`, 'ok');
         }
 
-        $("staging-panel").classList.remove("hidden");
-        toast(`${stagedRows.length} baris siap disimpan ke Supabase.`, "info");
+        // Kosongkan PLU & Nama; pertahankan kategori terakhir agar input massal cepat
+        el.inputKategori.value = kategori;
+        el.inputPlu.value = '';
+        el.inputNama.value = '';
+        el.inputPlu.focus();
+
+        hideAlert(el.dbAlert);
+        setSyncState('ok', `Sync ${formatClock()}`);
+        refreshUI();
       } catch (err) {
-        toast(`Gagal membaca file: ${err.message}`, "error", 5000);
+        console.error(err);
+        const f = formatSupabaseError(err);
+        showAlert(el.dbAlert, 'error', f.title, f.detail);
+        setSyncState('err', 'Gagal simpan');
+        showToast(f.title, 'err');
       } finally {
-        $("file-input").value = "";
+        isBusy = false;
+        el.btnAdd.disabled = false;
+        el.btnAdd.textContent = '+ Simpan';
       }
     }
 
-    function clearStaging() {
-      stagedRows = [];
-      $("staging-panel").classList.add("hidden");
-      $("staging-warning").classList.add("hidden");
-    }
+    async function updateItemField(id, field, rawValue, inputEl) {
+      const idx = allItems.findIndex((i) => i.id === id);
+      if (idx === -1) return;
 
-    // =========================================================================
-    // RENDER TABEL & PRATINJAU A4
-    // =========================================================================
-    function renderTable() {
-      const filtered = getFilteredRows();
-      $("table-count-badge").textContent = filtered.length === dbRows.length
-        ? `${dbRows.length}`
-        : `${filtered.length}/${dbRows.length}`;
+      const current = allItems[idx];
+      let nextVal = rawValue;
+      if (field === 'kategori') nextVal = normalizeKategori(rawValue);
+      if (field === 'plu') nextVal = normalizePlu(rawValue);
+      if (field === 'nama_barang') nextVal = normalizeNama(rawValue);
 
-      $("btn-delete-all").disabled = dbRows.length === 0;
-
-      const selectedBtn = $("btn-delete-selected");
-      if (selectedIds.size > 0) {
-        selectedBtn.classList.remove("hidden");
-        $("selected-count").textContent = selectedIds.size;
-      } else {
-        selectedBtn.classList.add("hidden");
-      }
-
-      const tbody = $("table-body");
-      if (dbRows.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="4" class="px-4 py-8 text-center text-slate-400 text-xs">
-              Tabel Supabase masih kosong.<br />Silakan unggah file Excel menggunakan template di atas atau tambah satuan.
-            </td>
-          </tr>`;
-        $("check-all").checked = false;
+      if ((field === 'plu' || field === 'nama_barang') && !nextVal) {
+        inputEl.value = current[field];
+        showToast(`${field === 'plu' ? 'PLU' : 'Nama Barang'} tidak boleh kosong.`, 'err');
         return;
       }
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Tidak ada hasil untuk pencarian tersebut.</td></tr>`;
-        $("check-all").checked = false;
-        return;
-      }
+      inputEl.value = nextVal;
+      if (nextVal === current[field]) return;
 
-      tbody.innerHTML = filtered.map((r) => {
-        const checked = selectedIds.has(String(r.id)) ? "checked" : "";
-        return `
-          <tr class="hover:bg-slate-50 group" data-id="${escapeHtml(r.id)}">
-            <td class="px-2.5 py-1.5 text-center">
-              <input type="checkbox" class="row-check rounded accent-slate-900 cursor-pointer" data-id="${escapeHtml(r.id)}" ${checked} />
-            </td>
-            <td class="px-1.5 py-1">
-              <input type="text" value="${escapeHtml(r.plu)}" data-field="plu" data-id="${escapeHtml(r.id)}"
-                class="inline-edit w-full px-1.5 py-1 font-mono text-[11px] bg-transparent border border-transparent hover:border-slate-300 focus:bg-white focus:border-slate-900 rounded focus:outline-none" />
-            </td>
-            <td class="px-1.5 py-1">
-              <input type="text" value="${escapeHtml(r.nama_barang)}" data-field="nama_barang" data-id="${escapeHtml(r.id)}"
-                class="inline-edit w-full px-1.5 py-1 text-[11px] bg-transparent border border-transparent hover:border-slate-300 focus:bg-white focus:border-slate-900 rounded focus:outline-none" />
-            </td>
-            <td class="px-2 py-1 text-center">
-              <button type="button" class="btn-del-row text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded transition" data-id="${escapeHtml(r.id)}" title="Hapus dari Supabase">
-                🗑
-              </button>
-            </td>
-          </tr>`;
-      }).join("");
-
-      const allVisibleChecked = filtered.length > 0 && filtered.every((r) => selectedIds.has(String(r.id)));
-      $("check-all").checked = allVisibleChecked;
-    }
-
-    function renderBarcodeSvg(svgEl, code, format, height) {
+      setSyncState('busy', 'Menyimpan edit...');
       try {
-        JsBarcode(svgEl, String(code), {
-          format,
-          width: format === "EAN13" ? 1.7 : 1.5,
-          height,
-          displayValue: false, // Tampilkan PLU di label bawah agar rapi & presisi
-          margin: 8,           // Quiet zone kiri-kanan untuk scanner
-          background: "#ffffff",
-          lineColor: "#000000",
-        });
-        return true;
-      } catch {
-        return false;
+        const payload = { [field]: nextVal, updated_at: new Date().toISOString() };
+        const { error } = await sb
+          .from(TABLE_NAME)
+          .update(payload)
+          .eq('id', id);
+
+        if (error) throw error;
+
+        allItems[idx] = { ...current, [field]: nextVal };
+        hideAlert(el.dbAlert);
+        setSyncState('ok', `Sync ${formatClock()}`);
+        updateCategoryDropdowns();
+        renderPreview();
+        showToast('Perubahan tersimpan ke Supabase.', 'ok');
+      } catch (err) {
+        console.error(err);
+        inputEl.value = current[field];
+        const f = formatSupabaseError(err);
+        showAlert(el.dbAlert, 'error', f.title, f.detail);
+        setSyncState('err', 'Gagal edit');
+        showToast('Gagal menyimpan perubahan.', 'err');
       }
+    }
+
+    async function deleteItem(id) {
+      const target = allItems.find((i) => i.id === id);
+      if (!target) return;
+      if (!confirm(`Hapus "${target.nama_barang}" (PLU: ${target.plu})?`)) return;
+
+      setSyncState('busy', 'Menghapus...');
+      try {
+        const { error } = await sb.from(TABLE_NAME).delete().eq('id', id);
+        if (error) throw error;
+        allItems = allItems.filter((i) => i.id !== id);
+        selectedIds.delete(id);
+        setSyncState('ok', `Sync ${formatClock()}`);
+        refreshUI();
+        showToast(`PLU ${target.plu} dihapus.`, 'ok');
+      } catch (err) {
+        console.error(err);
+        const f = formatSupabaseError(err);
+        showAlert(el.dbAlert, 'error', f.title, f.detail);
+        setSyncState('err', 'Gagal hapus');
+        showToast('Gagal menghapus data.', 'err');
+      }
+    }
+
+    async function clearDatabase() {
+      if (allItems.length === 0) {
+        showToast('Database sudah kosong.', 'info');
+        return;
+      }
+      if (!confirm(`Yakin ingin menghapus SEMUA ${allItems.length} data PLU dari Supabase? Tindakan ini tidak bisa dibatalkan.`)) {
+        return;
+      }
+
+      setSyncState('busy', 'Mengosongkan DB...');
+      try {
+        const { error } = await sb.from(TABLE_NAME).delete().not('id', 'is', null);
+        if (error) throw error;
+        allItems = [];
+        selectedIds.clear();
+        setSyncState('ok', `Sync ${formatClock()}`);
+        refreshUI();
+        showToast('Seluruh data PLU berhasil dikosongkan.', 'ok');
+      } catch (err) {
+        console.error(err);
+        const f = formatSupabaseError(err);
+        showAlert(el.dbAlert, 'error', f.title, f.detail);
+        setSyncState('err', 'Gagal kosongkan');
+        showToast('Gagal mengosongkan DB.', 'err');
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDER UI (KATEGORI DROPDOWN, TABEL, PRATINJAU A4)
+    // =========================================================================
+    function updateCategoryDropdowns() {
+      const allCats = getUniqueCategories();
+      el.categoryOptions.innerHTML = allCats
+        .map((c) => `<option value="${escapeHtml(c)}"></option>`)
+        .join('');
+
+      const dbCats = getItemCategoriesOnly();
+      const prevFilter = el.filterKategori.value;
+      el.filterKategori.innerHTML =
+        '<option value="">Semua Kategori</option>' +
+        dbCats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      if (dbCats.includes(prevFilter)) {
+        el.filterKategori.value = prevFilter;
+      } else {
+        el.filterKategori.value = '';
+      }
+    }
+
+    function renderTable() {
+      const rows = getFilteredItems();
+      el.dbCountBadge.textContent = String(allItems.length);
+
+      if (rows.length === 0) {
+        el.tableBody.innerHTML =
+          allItems.length === 0
+            ? '<tr><td colspan="5" class="table-empty">Belum ada data PLU. Upload file Excel atau tambah satuan di atas.</td></tr>'
+            : '<tr><td colspan="5" class="table-empty">Tidak ada data yang cocok dengan pencarian / filter kategori.</td></tr>';
+        el.chkAll.checked = false;
+        el.chkAll.indeterminate = false;
+        return;
+      }
+
+      const html = rows
+        .map((item) => {
+          const checked = selectedIds.has(item.id) ? 'checked' : '';
+          const rowClass = selectedIds.has(item.id) ? 'row-selected' : '';
+          return `
+            <tr data-id="${escapeHtml(item.id)}" class="${rowClass}">
+              <td>
+                <input class="row-chk" type="checkbox" ${checked} aria-label="Pilih ${escapeHtml(item.plu)}" />
+              </td>
+              <td>
+                <input
+                  class="cell-input cell-kat"
+                  type="text"
+                  list="categoryOptions"
+                  data-field="kategori"
+                  value="${escapeHtml(item.kategori)}"
+                />
+              </td>
+              <td>
+                <input
+                  class="cell-input cell-plu"
+                  type="text"
+                  data-field="plu"
+                  value="${escapeHtml(item.plu)}"
+                />
+              </td>
+              <td>
+                <input
+                  class="cell-input cell-nama"
+                  type="text"
+                  data-field="nama_barang"
+                  value="${escapeHtml(item.nama_barang)}"
+                />
+              </td>
+              <td class="col-action">
+                <button class="btn-del" type="button" title="Hapus ${escapeHtml(item.plu)}" aria-label="Hapus">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </button>
+              </td>
+            </tr>`;
+        })
+        .join('');
+
+      el.tableBody.innerHTML = html;
+
+      // Sinkron status checkbox header
+      const selectedShown = rows.filter((r) => selectedIds.has(r.id)).length;
+      el.chkAll.checked = selectedShown > 0 && selectedShown === rows.length;
+      el.chkAll.indeterminate = selectedShown > 0 && selectedShown < rows.length;
+    }
+
+    function createLabelCardHtml(item, isDashed, showTag) {
+      return `
+        <div class="label-item ${isDashed ? 'dashed' : ''}">
+          ${showTag ? `<div class="label-cat-tag">${escapeHtml(item.kategori)}</div>` : ''}
+          <div class="label-name">${escapeHtml(item.nama_barang)}</div>
+          <div class="label-barcode-wrap">
+            <svg data-plu="${escapeHtml(item.plu)}"></svg>
+          </div>
+          <div class="label-fallback-note" style="display:none">Fallback C128</div>
+        </div>
+      `;
     }
 
     function renderPreview() {
-      const target = getTargetOutputRows();
-      const { format, cols, height, cutline } = getBarcodeSettings();
-      const rowsPerPage = getRowsPerPage(cols);
-      const perPage = cols * rowsPerPage;
-      const totalPages = Math.max(1, Math.ceil(target.length / perPage));
+      const items = getExportItems();
+      const cols = parseInt(el.a4Cols.value, 10) || 3;
+      const heightPx = parseInt(el.barcodeHeight.value, 10) || 48;
+      const reqFormat = el.barcodeType.value;
+      const isDashed = el.chkDashed.checked;
+      const isGrouped = el.chkGroupCat.checked;
 
-      if (currentPage > totalPages) currentPage = totalPages;
-      if (currentPage < 1) currentPage = 1;
+      el.barcodeHeightVal.textContent = String(heightPx);
 
-      const formatLabel = format === "EAN13" ? "EAN-13" : format === "CODE39" ? "Code 39" : "Code 128";
-      $("preview-meta").textContent = `${target.length} label • ${target.length === 0 ? 0 : totalPages} halaman A4 • ${cols}×${rowsPerPage}/hal • ${formatLabel}`;
-      $("preview-page-info").textContent = target.length === 0 ? "Hal 0 / 0" : `Hal ${currentPage} / ${totalPages}`;
-      $("btn-prev-page").disabled = showAllPages || currentPage <= 1 || target.length === 0;
-      $("btn-next-page").disabled = showAllPages || currentPage >= totalPages || target.length === 0;
-      $("btn-toggle-all-pages").textContent = showAllPages ? "Tampilkan 1 Hal" : "Tampilkan Semua Hal";
+      const perPage = cols * 8;
+      const estPages = items.length ? Math.max(1, Math.ceil(items.length / perPage)) : 0;
+      const filterNote = el.chkOnlySelected.checked
+        ? ' (hanya dicentang)'
+        : el.filterKategori.value
+          ? ` (${el.filterKategori.value})`
+          : '';
+      el.previewMeta.textContent = items.length
+        ? `${items.length} label${filterNote} • ±${estPages} hal A4 (${cols} kolom)${isGrouped ? ' • per kategori' : ''}`
+        : `0 label siap cetak${filterNote}`;
 
-      const container = $("a4-pages-container");
-      if (target.length === 0) {
-        container.innerHTML = `
-          <div class="a4-page items-center justify-center text-slate-400 text-sm text-center px-6">
-            <div class="text-4xl mb-3 opacity-60">🏷️</div>
-            <div class="font-semibold text-slate-600 mb-1">Belum ada label untuk ditampilkan</div>
-            <div class="text-xs">Unggah file Excel ke Supabase atau sesuaikan filter pencarian / centang baris.</div>
+      if (items.length === 0) {
+        el.previewScroll.innerHTML = `
+          <div class="a4-sheet">
+            <div class="preview-empty">
+              ${el.chkOnlySelected.checked ? 'Centang minimal 1 baris di tabel Data PLU untuk menampilkan pratinjau.' : 'Belum ada data PLU untuk ditampilkan.'}
+            </div>
           </div>`;
         return;
       }
 
-      const startPage = showAllPages ? 1 : currentPage;
-      const endPage = showAllPages ? totalPages : currentPage;
-
-      // Estimasi tinggi kartu agar presisi proporsional A4
-      const cardHeightPx = Math.floor((1040 - (rowsPerPage - 1) * 8) / rowsPerPage);
-
-      container.innerHTML = "";
-      for (let p = startPage; p <= endPage; p++) {
-        const slice = target.slice((p - 1) * perPage, p * perPage);
-        const pageDiv = document.createElement("div");
-        pageDiv.className = "a4-page";
-
-        const gridDiv = document.createElement("div");
-        gridDiv.className = "label-grid";
-        gridDiv.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-
-        slice.forEach((item) => {
-          const card = document.createElement("div");
-          card.className = `label-card ${cutline ? "cut-border" : ""}`;
-          card.style.height = `${cardHeightPx}px`;
-
-          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          const ok = renderBarcodeSvg(svg, item.plu, format, height);
-
-          if (ok) {
-            card.appendChild(svg);
-          } else {
-            const errBox = document.createElement("div");
-            errBox.className = "text-[9px] text-rose-600 font-semibold border border-rose-200 bg-rose-50 px-2 py-2 rounded";
-            errBox.textContent = format === "EAN13" ? "Format EAN-13 invalid" : "Barcode gagal dibuat";
-            card.appendChild(errBox);
-          }
-
-          const pluEl = document.createElement("div");
-          pluEl.className = "label-plu";
-          pluEl.textContent = item.plu;
-          card.appendChild(pluEl);
-
-          const nameEl = document.createElement("div");
-          nameEl.className = "label-name";
-          nameEl.textContent = item.nama_barang;
-          card.appendChild(nameEl);
-
-          gridDiv.appendChild(card);
-        });
-
-        pageDiv.appendChild(gridDiv);
-
-        const footer = document.createElement("div");
-        footer.className = "a4-page-footer pt-2 mt-2 border-t border-slate-100 flex justify-between text-[10px] text-slate-400 font-mono";
-        footer.textContent = `PLU Barcode Studio • Halaman ${p} / ${totalPages}`;
-        pageDiv.appendChild(footer);
-
-        container.appendChild(pageDiv);
+      let sheetInner = '';
+      if (isGrouped) {
+        const groups = groupByKategori(items);
+        sheetInner = groups
+          .map(
+            (g) => `
+              <div class="cat-group">
+                <div class="cat-banner">
+                  <span>${escapeHtml(g.kategori)}</span>
+                  <span class="cat-cnt">${g.rows.length} item</span>
+                </div>
+                <div class="label-grid cols-${cols}">
+                  ${g.rows.map((item) => createLabelCardHtml(item, isDashed, false)).join('')}
+                </div>
+              </div>`
+          )
+          .join('');
+      } else {
+        sheetInner = `
+          <div class="label-grid cols-${cols}">
+            ${items.map((item) => createLabelCardHtml(item, isDashed, true)).join('')}
+          </div>`;
       }
+
+      el.previewScroll.innerHTML = `<div class="a4-sheet">${sheetInner}</div>`;
+
+      // Gambar barcode SVG
+      const svgs = el.previewScroll.querySelectorAll('svg[data-plu]');
+      svgs.forEach((svg) => {
+        const plu = svg.getAttribute('data-plu') || '';
+        const { format, fallback } = resolveBarcodeFormat(plu, reqFormat);
+        const value = format === 'CODE39' ? plu.toUpperCase() : plu;
+        try {
+          JsBarcode(svg, value, {
+            format,
+            width: 1.5,
+            height: heightPx,
+            displayValue: true,
+            fontSize: 11,
+            textMargin: 2,
+            margin: 3,
+            background: '#ffffff',
+            lineColor: '#000000'
+          });
+        } catch {
+          try {
+            JsBarcode(svg, plu, {
+              format: 'CODE128',
+              width: 1.5,
+              height: heightPx,
+              displayValue: true,
+              fontSize: 11,
+              textMargin: 2,
+              margin: 3,
+              background: '#ffffff',
+              lineColor: '#000000'
+            });
+          } catch {}
+        }
+        if (fallback) {
+          const note = svg.closest('.label-item')?.querySelector('.label-fallback-note');
+          if (note) note.style.display = 'inline-block';
+        }
+      });
     }
 
-    function renderAll() {
+    function refreshUI() {
+      updateCategoryDropdowns();
       renderTable();
       renderPreview();
     }
 
     // =========================================================================
-    // HELPER GAMBAR BARCODE KE CANVAS PNG (RASIO PRESISI & IKUT SLIDER)
+    // 6. DOWNLOAD TEMPLATE EXCEL (DENGAN KOLOM KATEGORI)
     // =========================================================================
-    function generateBarcodeDataUrl(code, format, barHeight = 42) {
-      const canvas = document.createElement("canvas");
-      const scaledHeight = Math.max(54, Math.min(96, Math.round(barHeight * 1.6)));
+    async function downloadTemplateExcel() {
       try {
-        JsBarcode(canvas, String(code), {
-          format,
-          width: 2,
-          height: scaledHeight,
-          displayValue: false,
-          margin: 12, // Quiet zone aman untuk scanner
-          background: "#ffffff",
-          lineColor: "#000000",
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Generator Barcode PLU Ritel';
+        wb.created = new Date();
+
+        const ws = wb.addWorksheet('Template PLU', {
+          views: [{ state: 'frozen', ySplit: 1 }]
         });
-        return {
-          dataUrl: canvas.toDataURL("image/png"),
-          width: canvas.width,
-          height: canvas.height,
-        };
-      } catch {
-        return null;
+
+        ws.columns = [
+          { header: 'Kategori', key: 'kategori', width: 28 },
+          { header: 'PLU', key: 'plu', width: 20, style: { numFmt: '@' } },
+          { header: 'Nama Barang', key: 'nama_barang', width: 38 }
+        ];
+
+        // Styling header
+        const headerRow = ws.getRow(1);
+        headerRow.height = 24;
+        headerRow.eachCell((cell) => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FF0F172A' } },
+            left: { style: 'thin', color: { argb: 'FF334155' } },
+            bottom: { style: 'thin', color: { argb: 'FF0F172A' } },
+            right: { style: 'thin', color: { argb: 'FF334155' } }
+          };
+        });
+
+        const sampleRows = [
+          { kategori: 'KEBUTUHAN POKOK', plu: '899274195601', nama_barang: 'Bimoli Minyak Goreng 1L' },
+          { kategori: 'MAKANAN DAN MINUMAN', plu: '899276113201', nama_barang: 'Indomie Goreng Spesial 85g' },
+          { kategori: 'MAKANAN DAN MINUMAN', plu: '899886620015', nama_barang: 'Aqua Air Mineral 600ml' },
+          { kategori: 'KEBUTUHAN RUMAH TANGGA', plu: '899999903641', nama_barang: 'Sabun Lifebuoy Cair 450ml' }
+        ];
+
+        sampleRows.forEach((r, idx) => {
+          const row = ws.addRow(r);
+          row.height = 20;
+          const bg = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+          row.eachCell((cell, colNum) => {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+              left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+              bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+              right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+            };
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: colNum === 2 ? 'center' : 'left'
+            };
+            if (colNum === 2) cell.numFmt = '@';
+          });
+        });
+
+        // Dropdown kategori + format teks PLU pada baris 2..500
+        const catOptions = getUniqueCategories().join(',');
+        for (let r = 2; r <= 500; r++) {
+          ws.getCell(`B${r}`).numFmt = '@';
+          ws.getCell(`A${r}`).dataValidation = {
+            type: 'list',
+            allowBlank: true,
+            showErrorMessage: false,
+            formulae: [`"${catOptions.slice(0, 250)}"`]
+          };
+        }
+
+        ws.autoFilter = 'A1:C1';
+
+        // Sheet panduan
+        const guide = wb.addWorksheet('Panduan');
+        guide.columns = [
+          { header: 'Kolom', width: 18 },
+          { header: 'Wajib', width: 10 },
+          { header: 'Keterangan', width: 56 }
+        ];
+        guide.getRow(1).eachCell((cell) => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        });
+        guide.addRow(['Kategori', 'Opsional', 'Otomatis diubah ke HURUF KAPITAL. Jika kosong otomatis diisi UMUM. Bisa pilih dropdown atau ketik kategori baru.']);
+        guide.addRow(['PLU', 'Wajib', 'Format teks agar angka panjang / nol di depan tidak berubah menjadi notasi ilmiah (8.99E+11).']);
+        guide.addRow(['Nama Barang', 'Wajib', 'Nama produk yang tampil di bawah/atas barcode pada PDF A4 dan Excel Export.']);
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        downloadBlob(blob, 'Template_PLU_Kategori.xlsx');
+        showToast('Template Excel dengan kolom Kategori berhasil diunduh.', 'ok');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat template Excel.', 'err');
       }
     }
 
     // =========================================================================
-    // EXPORT EXCEL (.xlsx) DENGAN GAMBAR BARCODE TERTANAM
+    // 7. IMPORT EXCEL / CSV KE SUPABASE
     // =========================================================================
-    async function exportExcelWithBarcodes() {
-      const rows = getTargetOutputRows();
-      if (!rows.length) {
-        toast("Tidak ada data untuk diekspor ke Excel.", "warn");
-        return;
-      }
-      if (!window.ExcelJS) {
-        toast("Library ExcelJS gagal dimuat.", "error");
-        return;
-      }
+    function matchHeaderKey(rawHeader) {
+      const h = String(rawHeader || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+      if (['kategori', 'category', 'kat', 'divisi', 'group', 'grup', 'kelompok'].includes(h)) return 'kategori';
+      if (['plu', 'kodeplu', 'kode', 'barcode', 'ean', 'kodebarang'].includes(h)) return 'plu';
+      if (['namabarang', 'nama', 'namaproduk', 'produk', 'deskripsi', 'item', 'namaitem'].includes(h)) return 'nama_barang';
+      return null;
+    }
 
-      const { format, height } = getBarcodeSettings();
-      const btn = $("btn-export-excel");
-      btn.disabled = true;
-      const oldText = btn.innerHTML;
-      btn.innerHTML = `<span>⏳</span><span>Menyusun Excel...</span>`;
+    async function handleExcelFile(file) {
+      if (!file) return;
+      hideAlert(el.uploadAlert);
+      setSyncState('busy', 'Membaca file...');
 
       try {
+        const buf = await file.arrayBuffer();
+        const workbook = XLSX.read(buf, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: '' });
+
+        if (!matrix.length) {
+          throw new Error('File Excel kosong.');
+        }
+
+        // Cari baris header (maks 5 baris pertama)
+        let headerRowIdx = -1;
+        let colMap = { kategori: -1, plu: -1, nama_barang: -1 };
+        for (let r = 0; r < Math.min(5, matrix.length); r++) {
+          const temp = { kategori: -1, plu: -1, nama_barang: -1 };
+          matrix[r].forEach((cell, cIdx) => {
+            const key = matchHeaderKey(cell);
+            if (key && temp[key] === -1) temp[key] = cIdx;
+          });
+          if (temp.plu !== -1 && temp.nama_barang !== -1) {
+            headerRowIdx = r;
+            colMap = temp;
+            break;
+          }
+        }
+
+        if (headerRowIdx === -1) {
+          throw new Error('Header wajib "PLU" dan "Nama Barang" tidak ditemukan. Gunakan tombol Template Excel untuk format yang sesuai.');
+        }
+
+        // Parse & deduplikasi internal berdasarkan PLU
+        const parsedMap = new Map();
+        let skippedEmpty = 0;
+        let dupInFile = 0;
+
+        for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+          const row = matrix[r];
+          if (!row || row.every((c) => String(c ?? '').trim() === '')) continue;
+
+          const plu = normalizePlu(row[colMap.plu]);
+          const nama_barang = normalizeNama(row[colMap.nama_barang]);
+          const kategori = colMap.kategori !== -1 ? normalizeKategori(row[colMap.kategori]) : 'UMUM';
+
+          if (!plu || !nama_barang) {
+            skippedEmpty++;
+            continue;
+          }
+
+          if (parsedMap.has(plu)) dupInFile++;
+          parsedMap.set(plu, { kategori, plu, nama_barang });
+        }
+
+        const parsedRows = Array.from(parsedMap.values());
+        if (!parsedRows.length) {
+          throw new Error('Tidak ada baris data valid untuk diunggah.');
+        }
+
+        setSyncState('busy', `Menyimpan ${parsedRows.length} data...`);
+
+        // Pisahkan data baru vs data yang sudah ada di Supabase (tanpa bergantung onConflict)
+        const { data: latestDb, error: fetchErr } = await sb
+          .from(TABLE_NAME)
+          .select('id, kategori, plu, nama_barang');
+        if (fetchErr) throw fetchErr;
+
+        const existingByPlu = new Map();
+        (latestDb || []).forEach((row) => existingByPlu.set(normalizePlu(row.plu), row));
+
+        const toInsert = [];
+        const toUpdate = [];
+        let unchanged = 0;
+
+        for (const item of parsedRows) {
+          const found = existingByPlu.get(item.plu);
+          if (!found) {
+            toInsert.push(item);
+          } else {
+            const katChanged = normalizeKategori(found.kategori) !== item.kategori;
+            const namaChanged = normalizeNama(found.nama_barang) !== item.nama_barang;
+            if (katChanged || namaChanged) {
+              toUpdate.push({
+                id: found.id,
+                kategori: item.kategori,
+                nama_barang: item.nama_barang,
+                updated_at: new Date().toISOString()
+              });
+            } else {
+              unchanged++;
+            }
+          }
+        }
+
+        // Batch insert per 100 baris
+        for (let i = 0; i < toInsert.length; i += 100) {
+          const chunk = toInsert.slice(i, i + 100);
+          const { error: insErr } = await sb.from(TABLE_NAME).insert(chunk);
+          if (insErr) throw insErr;
+        }
+
+        // Update baris yang berubah
+        for (const upd of toUpdate) {
+          const { error: updErr } = await sb
+            .from(TABLE_NAME)
+            .update({
+              kategori: upd.kategori,
+              nama_barang: upd.nama_barang,
+              updated_at: upd.updated_at
+            })
+            .eq('id', upd.id);
+          if (updErr) throw updErr;
+        }
+
+        await loadFromSupabase();
+
+        const notes = [];
+        notes.push(`${toInsert.length} baru ditambahkan`);
+        if (toUpdate.length) notes.push(`${toUpdate.length} diperbarui`);
+        if (unchanged) notes.push(`${unchanged} sudah sama`);
+        if (dupInFile) notes.push(`${dupInFile} duplikat di file digabung`);
+        if (skippedEmpty) notes.push(`${skippedEmpty} baris tidak lengkap dilewati`);
+        if (colMap.kategori === -1) notes.push('kolom Kategori tidak ada di file → otomatis UMUM');
+
+        showAlert(el.uploadAlert, 'success', `Upload "${file.name}" berhasil`, notes.join(' • '));
+        showToast('Upload Excel ke Supabase selesai.', 'ok');
+      } catch (err) {
+        console.error(err);
+        const detail = err?.code ? formatSupabaseError(err).detail : err?.message || String(err);
+        showAlert(el.uploadAlert, 'error', 'Upload Excel gagal', detail);
+        setSyncState('err', 'Upload gagal');
+        showToast('Upload Excel gagal.', 'err');
+      } finally {
+        el.fileInput.value = '';
+      }
+    }
+
+    // =========================================================================
+    // 8. EXPORT PDF A4 (PRESISI + GROUPING KATEGORI + RASIO BARCODE ASLI)
+    // =========================================================================
+    async function exportPdfA4() {
+      const items = getExportItems();
+      if (!items.length) {
+        showToast('Tidak ada data PLU untuk diexport ke PDF.', 'err');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const pageW = 210;
+      const pageH = 297;
+      const marginX = 8;
+      const marginTop = 9;
+      const marginBottom = 11;
+      const cols = parseInt(el.a4Cols.value, 10) || 3;
+      const gapX = 3;
+      const gapY = 3;
+      const usableW = pageW - marginX * 2;
+      const cellW = (usableW - gapX * (cols - 1)) / cols;
+      const cellH = 32; // 8 baris × 32mm + gap muat rapi di A4
+      const bannerH = 6.5;
+      const heightPx = parseInt(el.barcodeHeight.value, 10) || 48;
+      const reqFormat = el.barcodeType.value;
+      const isDashed = el.chkDashed.checked;
+      const isGrouped = el.chkGroupCat.checked;
+
+      const drawFooter = (pageNum, totalPages) => {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Generator Barcode PLU Ritel • Dicetak ${new Date().toLocaleString('id-ID')}`, marginX, pageH - 5);
+        doc.text(`Halaman ${pageNum} / ${totalPages}`, pageW - marginX, pageH - 5, { align: 'right' });
+      };
+
+      const drawLabelCell = (item, x, y, showCategoryMini) => {
+        // Garis potong
+        if (isDashed) {
+          doc.setDrawColor(148, 163, 184);
+          doc.setLineWidth(0.25);
+          doc.setLineDashPattern([1.2, 1.2], 0);
+          doc.rect(x, y, cellW, cellH);
+          doc.setLineDashPattern([], 0);
+        } else {
+          doc.setDrawColor(226, 232, 240);
+          doc.setLineWidth(0.2);
+          doc.rect(x, y, cellW, cellH);
+        }
+
+        let cursorY = y + 3.2;
+        if (showCategoryMini) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text(normalizeKategori(item.kategori), x + cellW / 2, cursorY, {
+            align: 'center',
+            maxWidth: cellW - 4
+          });
+          cursorY += 2.6;
+        }
+
+        // Nama barang (maks 2 baris)
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(cols === 4 ? 6.5 : 7.5);
+        doc.setTextColor(15, 23, 42);
+        const nameLines = doc.splitTextToSize(item.nama_barang, cellW - 4).slice(0, 2);
+        doc.text(nameLines, x + cellW / 2, cursorY + 1.2, { align: 'center', lineHeightFactor: 1.15 });
+
+        const textBottom = cursorY + 1.2 + nameLines.length * (cols === 4 ? 2.6 : 3.0);
+        const availW = cellW - 4;
+        const availH = Math.max(8, y + cellH - textBottom - 1.8);
+
+        const bc = renderBarcodeToCanvas(item.plu, reqFormat, heightPx, 3);
+        if (bc.ok && bc.canvas) {
+          const ratio = bc.canvas.width / bc.canvas.height;
+          let drawW = availW;
+          let drawH = drawW / ratio;
+          if (drawH > availH) {
+            drawH = availH;
+            drawW = drawH * ratio;
+          }
+          const imgX = x + (cellW - drawW) / 2;
+          const imgY = textBottom + (availH - drawH) / 2;
+          doc.addImage(bc.canvas.toDataURL('image/png'), 'PNG', imgX, imgY, drawW, drawH);
+        }
+      };
+
+      const sections = isGrouped
+        ? groupByKategori(items)
+        : [{ kategori: null, rows: items }];
+
+      let y = marginTop;
+
+      for (const sec of sections) {
+        if (sec.kategori) {
+          // Pastikan banner kategori tidak terpisah sendiri di bawah halaman
+          if (y + bannerH + 2 + cellH > pageH - marginBottom) {
+            doc.addPage();
+            y = marginTop;
+          }
+          doc.setFillColor(15, 23, 42);
+          doc.roundedRect(marginX, y, usableW, bannerH, 1.2, 1.2, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(255, 255, 255);
+          doc.text(sec.kategori, marginX + 3, y + 4.4);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(203, 213, 225);
+          doc.text(`${sec.rows.length} item`, pageW - marginX - 3, y + 4.4, { align: 'right' });
+          y += bannerH + 2.5;
+        }
+
+        let col = 0;
+        for (let i = 0; i < sec.rows.length; i++) {
+          if (col === 0 && y + cellH > pageH - marginBottom) {
+            doc.addPage();
+            y = marginTop;
+          }
+          const x = marginX + col * (cellW + gapX);
+          drawLabelCell(sec.rows[i], x, y, !sec.kategori);
+          col++;
+          if (col === cols) {
+            col = 0;
+            y += cellH + gapY;
+          }
+        }
+        if (col !== 0) {
+          y += cellH + gapY;
+        }
+        if (sec.kategori) {
+          y += 2;
+        }
+      }
+
+      const totalPages = doc.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        drawFooter(p, totalPages);
+      }
+
+      const fileDate = new Date().toISOString().slice(0, 10);
+      doc.save(`Barcode_PLU_A4_${fileDate}.pdf`);
+      showToast(`PDF A4 berhasil diexport (${items.length} label, ${totalPages} hal).`, 'ok');
+    }
+
+    // =========================================================================
+    // 9. EXPORT EXCEL DENGAN GAMBAR BARCODE TERTANAM (EXCELJS)
+    // =========================================================================
+    async function exportExcelBarcode() {
+      const items = getExportItems();
+      if (!items.length) {
+        showToast('Tidak ada data PLU untuk diexport ke Excel.', 'err');
+        return;
+      }
+
+      showToast('Menyiapkan file Excel barcode...', 'info');
+      try {
         const wb = new ExcelJS.Workbook();
-        wb.creator = "PLU Barcode Studio";
-        const ws = wb.addWorksheet("Barcode_PLU");
+        wb.creator = 'Generator Barcode PLU Ritel';
+        wb.created = new Date();
 
-        ws.columns = [
-          { header: "No", key: "no", width: 7 },
-          { header: "PLU", key: "plu", width: 20 },
-          { header: "Nama Barang", key: "nama_barang", width: 42 },
-          { header: "Gambar Barcode", key: "barcode", width: 34 },
-        ];
-
-        const hRow = ws.getRow(1);
-        hRow.height = 28;
-        hRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
-          cell.font = { color: { argb: "FFFFFFFF" }, bold: true, size: 11 };
-          cell.alignment = { vertical: "middle", horizontal: "center" };
+        const ws = wb.addWorksheet('Barcode PLU', {
+          views: [{ state: 'frozen', ySplit: 1 }]
         });
 
-        ws.autoFilter = `A1:D${rows.length + 1}`;
-        ws.views = [{ state: "frozen", ySplit: 1 }];
+        ws.columns = [
+          { header: 'No', key: 'no', width: 6 },
+          { header: 'Kategori', key: 'kategori', width: 26 },
+          { header: 'PLU', key: 'plu', width: 18 },
+          { header: 'Nama Barang', key: 'nama_barang', width: 34 },
+          { header: 'Barcode', key: 'barcode', width: 34 }
+        ];
 
-        let failedCount = 0;
+        const headerRow = ws.getRow(1);
+        headerRow.height = 24;
+        headerRow.eachCell((cell) => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FF0F172A' } },
+            left: { style: 'thin', color: { argb: 'FF334155' } },
+            bottom: { style: 'thin', color: { argb: 'FF0F172A' } },
+            right: { style: 'thin', color: { argb: 'FF334155' } }
+          };
+        });
 
-        for (let i = 0; i < rows.length; i++) {
-          const item = rows[i];
-          const rIdx = i + 2;
-          const row = ws.addRow({
-            no: i + 1,
-            plu: String(item.plu),
-            nama_barang: item.nama_barang,
-            barcode: "",
-          });
-          row.height = 66; // Ruang nyaman dalam points
+        const heightPx = parseInt(el.barcodeHeight.value, 10) || 48;
+        const reqFormat = el.barcodeType.value;
+        const isGrouped = el.chkGroupCat.checked;
 
-          row.getCell(1).alignment = { vertical: "middle", horizontal: "center" };
-          row.getCell(2).numFmt = "@";
-          row.getCell(2).font = { name: "Consolas", bold: true, size: 11 };
-          row.getCell(2).alignment = { vertical: "middle", horizontal: "center" };
-          row.getCell(3).alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+        const sections = isGrouped
+          ? groupByKategori(items)
+          : [{ kategori: null, rows: items }];
 
-          row.eachCell((cell) => {
-            cell.border = {
-              top: { style: "thin", color: { argb: "FFE2E8F0" } },
-              left: { style: "thin", color: { argb: "FFE2E8F0" } },
-              bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
-              right: { style: "thin", color: { argb: "FFE2E8F0" } },
-            };
-          });
+        let rowIdx = 2;
+        let num = 1;
 
-          const img = generateBarcodeDataUrl(item.plu, format, height);
-          if (img) {
-            const maxW = 210; // px dalam sel kolom D (~width 34)
-            const maxH = 72;  // px dalam tinggi baris 66pt
-            const ratio = Math.min(maxW / img.width, maxH / img.height);
-            const drawW = Math.round(img.width * ratio);
-            const drawH = Math.round(img.height * ratio);
-
-            const imageId = wb.addImage({ base64: img.dataUrl, extension: "png" });
-            ws.addImage(imageId, {
-              tl: { col: 3.08, row: rIdx - 0.92 },
-              ext: { width: drawW, height: drawH },
-              editAs: "oneCell",
-            });
-          } else {
-            failedCount++;
-            row.getCell(4).value = format === "EAN13" ? "Invalid EAN-13" : "Gagal render";
-            row.getCell(4).font = { color: { argb: "FFBE123C" }, italic: true, size: 10 };
-            row.getCell(4).alignment = { vertical: "middle", horizontal: "center" };
+        for (const sec of sections) {
+          if (sec.kategori) {
+            ws.mergeCells(`A${rowIdx}:E${rowIdx}`);
+            const bannerCell = ws.getCell(`A${rowIdx}`);
+            bannerCell.value = `${sec.kategori} (${sec.rows.length} ITEM)`;
+            bannerCell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+            bannerCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF334155' } };
+            bannerCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+            ws.getRow(rowIdx).height = 20;
+            rowIdx++;
           }
+
+          for (let i = 0; i < sec.rows.length; i++) {
+            const item = sec.rows[i];
+            const row = ws.getRow(rowIdx);
+            row.height = Math.max(54, Math.min(82, heightPx + 14));
+
+            row.getCell(1).value = num++;
+            row.getCell(2).value = normalizeKategori(item.kategori);
+            row.getCell(3).value = normalizePlu(item.plu);
+            row.getCell(3).numFmt = '@';
+            row.getCell(4).value = item.nama_barang;
+            row.getCell(5).value = '';
+
+            const bg = i % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+            for (let c = 1; c <= 5; c++) {
+              const cell = row.getCell(c);
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+              cell.border = {
+                top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+              };
+              cell.alignment = {
+                vertical: 'middle',
+                horizontal: c === 1 || c === 3 ? 'center' : 'left',
+                wrapText: c === 4
+              };
+            }
+
+            // Tanamkan gambar barcode PNG menjaga rasio aspek
+            const bc = renderBarcodeToCanvas(item.plu, reqFormat, heightPx, 2);
+            if (bc.ok && bc.canvas) {
+              const dataUrl = bc.canvas.toDataURL('image/png');
+              const imageId = wb.addImage({ base64: dataUrl, extension: 'png' });
+
+              const maxW = 215; // px dalam kolom width=34
+              const maxH = row.height * 1.15; // approx px
+              const ratio = bc.canvas.width / bc.canvas.height;
+              let drawW = maxW;
+              let drawH = drawW / ratio;
+              if (drawH > maxH) {
+                drawH = maxH;
+                drawW = drawH * ratio;
+              }
+              ws.addImage(imageId, {
+                tl: { col: 4 + 0.04, row: (rowIdx - 1) + 0.08 },
+                ext: { width: Math.round(drawW), height: Math.round(drawH) }
+              });
+            }
+
+            rowIdx++;
+          }
+        }
+
+        if (!isGrouped) {
+          ws.autoFilter = 'A1:D1';
         }
 
         const buffer = await wb.xlsx.writeBuffer();
-        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Barcode_PLU_${todayStamp()}.xlsx`;
-        a.click();
-        URL.revokeObjectURL(url);
-
-        toast(
-          failedCount > 0
-            ? `Excel terunduh (${failedCount} barcode gagal dirender karena format).`
-            : `Excel berisi ${rows.length} barcode berhasil diunduh!`,
-          failedCount > 0 ? "warn" : "success",
-          4500
-        );
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const fileDate = new Date().toISOString().slice(0, 10);
+        downloadBlob(blob, `Export_Barcode_PLU_${fileDate}.xlsx`);
+        showToast(`Excel barcode berhasil diexport (${items.length} item).`, 'ok');
       } catch (err) {
-        toast(`Gagal ekspor Excel: ${err.message}`, "error", 5000);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = oldText;
+        console.error(err);
+        showToast('Gagal mengexport Excel barcode.', 'err');
       }
     }
 
     // =========================================================================
-    // DOWNLOAD PDF (A4 MULTI-HALAMAN) DENGAN jsPDF
+    // 10. EVENT LISTENERS
     // =========================================================================
-    async function exportPdfA4() {
-      const rows = getTargetOutputRows();
-      if (!rows.length) {
-        toast("Tidak ada data untuk diekspor ke PDF.", "warn");
-        return;
+    el.btnDownloadTemplate.addEventListener('click', downloadTemplateExcel);
+    el.btnTopTemplate.addEventListener('click', downloadTemplateExcel);
+    el.btnExportPdf.addEventListener('click', exportPdfA4);
+    el.btnTopPdf.addEventListener('click', exportPdfA4);
+    el.btnExportExcel.addEventListener('click', exportExcelBarcode);
+    el.btnTopExcel.addEventListener('click', exportExcelBarcode);
+    el.btnPrint.addEventListener('click', () => window.print());
+
+    el.addForm.addEventListener('submit', addSingleItem);
+    el.btnClearDb.addEventListener('click', clearDatabase);
+    el.btnSync.addEventListener('click', loadFromSupabase);
+
+    // Drag & Drop Upload
+    el.dropzone.addEventListener('click', () => el.fileInput.click());
+    el.dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.fileInput.click();
       }
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        toast("Library jsPDF gagal dimuat.", "error");
-        return;
-      }
-
-      const { format, cols, height, cutline } = getBarcodeSettings();
-      const rowsPerPage = getRowsPerPage(cols);
-      const perPage = cols * rowsPerPage;
-
-      const btn = $("btn-export-pdf");
-      btn.disabled = true;
-      const oldText = btn.innerHTML;
-      btn.innerHTML = `<span>⏳</span><span>Membuat PDF...</span>`;
-
-      try {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-
-        const pageW = 210;
-        const pageH = 297;
-        const margin = 8;
-        const gap = 2.5;
-        const usableW = pageW - margin * 2;
-        const usableH = pageH - margin * 2;
-        const cellW = (usableW - gap * (cols - 1)) / cols;
-        const cellH = (usableH - gap * (rowsPerPage - 1)) / rowsPerPage;
-
-        let failedCount = 0;
-
-        for (let i = 0; i < rows.length; i++) {
-          const idxOnPage = i % perPage;
-          if (i > 0 && idxOnPage === 0) doc.addPage();
-
-          const colIdx = idxOnPage % cols;
-          const rowIdx = Math.floor(idxOnPage / cols);
-          const x = margin + colIdx * (cellW + gap);
-          const y = margin + rowIdx * (cellH + gap);
-
-          // Garis potong opsional
-          if (cutline) {
-            doc.setDrawColor(180, 190, 204);
-            doc.setLineWidth(0.2);
-            doc.setLineDashPattern([1.2, 1.2], 0);
-            doc.rect(x, y, cellW, cellH);
-            doc.setLineDashPattern([], 0);
-          }
-
-          const item = rows[i];
-          const img = generateBarcodeDataUrl(item.plu, format, height);
-
-          const topPad = 2.2;
-          const textReserveH = 11.5; // ruang untuk PLU + 2 baris Nama Barang
-          const maxImgW = cellW - 3.5;
-          const maxImgH = Math.max(8, cellH - topPad - textReserveH - 1.5);
-
-          if (img) {
-            const ratio = Math.min(maxImgW / img.width, maxImgH / img.height);
-            const drawW = img.width * ratio;
-            const drawH = img.height * ratio;
-            const imgX = x + (cellW - drawW) / 2;
-            const imgY = y + topPad + (maxImgH - drawH) / 2;
-            doc.addImage(img.dataUrl, "PNG", imgX, imgY, drawW, drawH, undefined, "FAST");
-          } else {
-            failedCount++;
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(6.5);
-            doc.setTextColor(190, 18, 60);
-            doc.text("Format EAN-13 invalid", x + cellW / 2, y + topPad + maxImgH / 2, { align: "center" });
-          }
-
-          // Teks PLU (monospace bold)
-          const pluY = y + topPad + maxImgH + 3.6;
-          doc.setFont("courier", "bold");
-          doc.setFontSize(cols === 4 ? 7 : 8);
-          doc.setTextColor(15, 23, 42);
-          doc.text(String(item.plu), x + cellW / 2, pluY, { align: "center" });
-
-          // Nama Barang (maksimal 2 baris)
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(cols === 4 ? 6 : 6.8);
-          doc.setTextColor(51, 65, 85);
-          const lines = doc.splitTextToSize(String(item.nama_barang), cellW - 3);
-          const trimmed = lines.slice(0, 2);
-          if (lines.length > 2) {
-            trimmed[1] = trimmed[1].replace(/.{0,3}$/, "...");
-          }
-          doc.text(trimmed, x + cellW / 2, pluY + 3.3, { align: "center", lineHeightFactor: 1.15 });
-
-          // Beri napas event loop tiap 40 barcode agar browser tidak freeze
-          if (i > 0 && i % 40 === 0) {
-            btn.innerHTML = `<span>⏳</span><span>PDF ${i}/${rows.length}...</span>`;
-            await new Promise((res) => setTimeout(res, 0));
-          }
-        }
-
-        doc.save(`Barcode_PLU_${todayStamp()}.pdf`);
-        toast(
-          failedCount > 0
-            ? `PDF terunduh (${failedCount} barcode gagal dirender).`
-            : `PDF A4 berisi ${rows.length} barcode berhasil diunduh!`,
-          failedCount > 0 ? "warn" : "success",
-          4500
-        );
-      } catch (err) {
-        toast(`Gagal membuat PDF: ${err.message}`, "error", 5000);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = oldText;
-      }
-    }
-
-    // =========================================================================
-    // PRINT LANGSUNG (pastikan semua halaman dirender sebelum cetak)
-    // =========================================================================
-    function handlePrintDirect() {
-      const prevShowAll = showAllPages;
-      showAllPages = true;
-      renderPreview();
-      setTimeout(() => {
-        window.print();
-        if (!prevShowAll) {
-          showAllPages = false;
-          renderPreview();
-        }
-      }, 150);
-    }
-
-    // =========================================================================
-    // MODAL STATUS & DIAGNOSTIK SUPABASE
-    // =========================================================================
-    function openDbModal() {
-      const k = SUPABASE_CONFIG.PUBLISHABLE_KEY;
-      $("modal-db-url").value = CLEAN_SUPABASE_URL;
-      $("modal-db-table").value = SUPABASE_CONFIG.TABLE_NAME;
-      $("modal-db-key").value = k.length > 20 ? `${k.slice(0, 18)}...${k.slice(-6)}` : k;
-
-      if (dbConnectionState === "error") {
-        $("modal-db-log").textContent = `GAGAL:\n${lastErrorMessage || "Koneksi bermasalah."}`;
-      } else if (dbConnectionState === "loading") {
-        $("modal-db-log").textContent = "Sedang menghubungkan ke Supabase...";
-      } else {
-        $("modal-db-log").textContent = `Status saat ini: Terhubung.\nTotal baris di memori: ${dbRows.length}`;
-      }
-      $("modal-db").classList.remove("hidden");
-    }
-
-    async function testSupabaseConnection() {
-      const logEl = $("modal-db-log");
-      if (!supabaseClient) {
-        logEl.textContent = "GAGAL: Library Supabase belum termuat.";
-        return;
-      }
-      logEl.textContent = "Mengetes koneksi ke Supabase...";
-      try {
-        const start = performance.now();
-        const { count, error } = await supabaseClient
-          .from(SUPABASE_CONFIG.TABLE_NAME)
-          .select("id", { count: "exact", head: true });
-        if (error) throw error;
-        const ms = Math.round(performance.now() - start);
-        logEl.textContent =
-          `SUKSES (${ms} ms)\n` +
-          `• URL   : ${CLEAN_SUPABASE_URL}\n` +
-          `• Tabel : ${SUPABASE_CONFIG.TABLE_NAME}\n` +
-          `• Total baris di DB: ${count ?? 0}`;
-        setDbStatus("ok", `Supabase Aktif • ${count ?? dbRows.length} data`);
-      } catch (err) {
-        const msg = formatSupabaseError(err);
-        logEl.textContent = `GAGAL:\n${msg}`;
-        setDbStatus("error", "Gagal Konek DB", msg);
-      }
-    }
-
-    // =========================================================================
-    // EVENT LISTENERS
-    // =========================================================================
-    document.addEventListener("DOMContentLoaded", () => {
-      // Tombol Header
-      $("btn-db-status").addEventListener("click", openDbModal);
-      $("btn-close-modal").addEventListener("click", () => $("modal-db").classList.add("hidden"));
-      $("btn-close-modal-2").addEventListener("click", () => $("modal-db").classList.add("hidden"));
-      $("btn-test-conn").addEventListener("click", testSupabaseConnection);
-      $("btn-refresh-db").addEventListener("click", () => loadFromSupabase(true));
-      $("btn-export-excel").addEventListener("click", exportExcelWithBarcodes);
-      $("btn-export-pdf").addEventListener("click", exportPdfA4);
-      $("btn-print").addEventListener("click", handlePrintDirect);
-
-      // Upload Excel & Template
-      $("btn-download-template").addEventListener("click", downloadTemplateExcel);
-      $("file-input").addEventListener("change", (e) => handleFileUpload(e.target.files[0]));
-      $("btn-cancel-staging").addEventListener("click", clearStaging);
-      $("btn-push-supabase").addEventListener("click", pushStagedToSupabase);
-
-      // Drag & Drop Excel
-      const dz = $("drop-zone");
-      ["dragenter", "dragover"].forEach((ev) =>
-        dz.addEventListener(ev, (e) => {
-          e.preventDefault();
-          dz.classList.add("border-slate-900", "bg-slate-100");
-        })
-      );
-      ["dragleave", "drop"].forEach((ev) =>
-        dz.addEventListener(ev, (e) => {
-          e.preventDefault();
-          dz.classList.remove("border-slate-900", "bg-slate-100");
-        })
-      );
-      dz.addEventListener("drop", (e) => {
-        const f = e.dataTransfer?.files?.[0];
-        if (f) handleFileUpload(f);
-      });
-
-      // Tambah Satuan & Pengaturan
-      $("form-add-single").addEventListener("submit", addSingleItem);
-      $("opt-format").addEventListener("change", () => {
-        currentPage = 1;
-        renderPreview();
-      });
-      $("opt-cols").addEventListener("change", () => {
-        currentPage = 1;
-        renderPreview();
-      });
-      $("opt-height").addEventListener("input", (e) => {
-        $("opt-height-val").textContent = e.target.value;
-        renderPreview();
-      });
-      $("opt-cutline").addEventListener("change", renderPreview);
-      $("opt-only-selected").addEventListener("change", () => {
-        currentPage = 1;
-        renderPreview();
-      });
-
-      // Pencarian & Aksi Bulk
-      $("search-input").addEventListener("input", () => {
-        currentPage = 1;
-        renderAll();
-      });
-      $("check-all").addEventListener("change", (e) => {
-        const filtered = getFilteredRows();
-        if (e.target.checked) filtered.forEach((r) => selectedIds.add(String(r.id)));
-        else filtered.forEach((r) => selectedIds.delete(String(r.id)));
-        renderAll();
-      });
-      $("btn-delete-selected").addEventListener("click", deleteSelectedInSupabase);
-      $("btn-delete-all").addEventListener("click", deleteAllInSupabase);
-
-      // Delegasi event di Tabel (checkbox, inline edit, hapus)
-      $("table-body").addEventListener("change", (e) => {
-        if (e.target.classList.contains("row-check")) {
-          const id = String(e.target.dataset.id);
-          if (e.target.checked) selectedIds.add(id);
-          else selectedIds.delete(id);
-          const filtered = getFilteredRows();
-          $("check-all").checked = filtered.length > 0 && filtered.every((r) => selectedIds.has(String(r.id)));
-          const selBtn = $("btn-delete-selected");
-          if (selectedIds.size > 0) {
-            selBtn.classList.remove("hidden");
-            $("selected-count").textContent = selectedIds.size;
-          } else {
-            selBtn.classList.add("hidden");
-          }
-          if ($("opt-only-selected").checked) renderPreview();
-        }
-      });
-
-      $("table-body").addEventListener("click", (e) => {
-        const delBtn = e.target.closest(".btn-del-row");
-        if (delBtn) deleteRowInSupabase(delBtn.dataset.id);
-      });
-
-      $("table-body").addEventListener("keydown", (e) => {
-        if (e.target.classList.contains("inline-edit") && e.key === "Enter") {
-          e.preventDefault();
-          e.target.blur();
-        }
-      });
-
-      $("table-body").addEventListener("focusout", (e) => {
-        if (!e.target.classList.contains("inline-edit")) return;
-        const id = e.target.dataset.id;
-        const tr = e.target.closest("tr");
-        if (!tr) return;
-        const pluVal = tr.querySelector('input[data-field="plu"]').value;
-        const nameVal = tr.querySelector('input[data-field="nama_barang"]').value;
-        updateRowInSupabase(id, pluVal, nameVal);
-      });
-
-      // Navigasi Halaman Pratinjau
-      $("btn-prev-page").addEventListener("click", () => {
-        if (currentPage > 1) {
-          currentPage--;
-          renderPreview();
-        }
-      });
-      $("btn-next-page").addEventListener("click", () => {
-        currentPage++;
-        renderPreview();
-      });
-      $("btn-toggle-all-pages").addEventListener("click", () => {
-        showAllPages = !showAllPages;
-        renderPreview();
-      });
-
-      // Tutup modal klik di luar kotak
-      $("modal-db").addEventListener("click", (e) => {
-        if (e.target.id === "modal-db") $("modal-db").classList.add("hidden");
-      });
-
-      // Langsung tarik data dari Supabase saat halaman pertama kali dibuka!
-      loadFromSupabase(false);
     });
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files?.[0]) handleExcelFile(e.target.files[0]);
+    });
+    ['dragenter', 'dragover'].forEach((evt) => {
+      el.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        el.dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      el.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        el.dropzone.classList.remove('dragover');
+      });
+    });
+    el.dropzone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleExcelFile(f);
+    });
+
+    // Pengaturan Label & Filter
+    el.barcodeType.addEventListener('change', renderPreview);
+    el.a4Cols.addEventListener('change', renderPreview);
+    el.barcodeHeight.addEventListener('input', renderPreview);
+    el.chkDashed.addEventListener('change', renderPreview);
+    el.chkGroupCat.addEventListener('change', renderPreview);
+    el.chkOnlySelected.addEventListener('change', renderPreview);
+
+    el.searchInput.addEventListener('input', () => {
+      renderTable();
+      renderPreview();
+    });
+    el.filterKategori.addEventListener('change', () => {
+      renderTable();
+      renderPreview();
+    });
+
+    // Checkbox pilih semua (baris yang sedang tampil)
+    el.chkAll.addEventListener('change', () => {
+      const shown = getFilteredItems();
+      if (el.chkAll.checked) {
+        shown.forEach((r) => selectedIds.add(r.id));
+      } else {
+        shown.forEach((r) => selectedIds.delete(r.id));
+      }
+      renderTable();
+      renderPreview();
+    });
+
+    // Delegasi event tabel (checkbox, inline edit, hapus)
+    el.tableBody.addEventListener('change', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (!tr) return;
+      const id = tr.getAttribute('data-id');
+
+      if (e.target.classList.contains('row-chk')) {
+        if (e.target.checked) selectedIds.add(id);
+        else selectedIds.delete(id);
+        tr.classList.toggle('row-selected', e.target.checked);
+        const shown = getFilteredItems();
+        const cnt = shown.filter((r) => selectedIds.has(r.id)).length;
+        el.chkAll.checked = cnt > 0 && cnt === shown.length;
+        el.chkAll.indeterminate = cnt > 0 && cnt < shown.length;
+        renderPreview();
+      }
+    });
+
+    el.tableBody.addEventListener('keydown', (e) => {
+      if (e.target.classList.contains('cell-input') && e.key === 'Enter') {
+        e.preventDefault();
+        e.target.blur(); // Trigger save di event blur
+      }
+    });
+
+    el.tableBody.addEventListener('blur', (e) => {
+      if (!e.target.classList.contains('cell-input')) return;
+      const tr = e.target.closest('tr[data-id]');
+      if (!tr) return;
+      const id = tr.getAttribute('data-id');
+      const field = e.target.getAttribute('data-field');
+      if (!field) return;
+      updateItemField(id, field, e.target.value, e.target);
+    }, true);
+
+    el.tableBody.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('.btn-del');
+      if (!delBtn) return;
+      const tr = delBtn.closest('tr[data-id]');
+      if (!tr) return;
+      deleteItem(tr.getAttribute('data-id'));
+    });
+
+    // =========================================================================
+    // 11. INISIALISASI
+    // =========================================================================
+    loadFromSupabase();
   </script>
 </body>
 </html>
