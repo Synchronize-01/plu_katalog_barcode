@@ -8,8 +8,27 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .cat-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+    .cat-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .cat-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .cat-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .cat-scrollbar::-webkit-scrollbar-thumb:hover {
+      background-color: #94a3b8;
+    }
+    .cat-grabbing {
+      cursor: grabbing !important;
+      user-select: none;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -19,7 +38,7 @@
     <div class="max-w-7xl mx-auto px-4 py-3 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-3">
-          <a href="index.html"
+          <a href="./index.html"
              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
             <span>←</span>
             <span>Kelola PLU</span>
@@ -63,8 +82,19 @@
         </button>
       </div>
 
-      <!-- Filter Kategori -->
-      <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <!-- Filter Kategori (Scrollbar + Tombol Panah + Drag + Wheel) -->
+      <div class="relative flex items-center gap-1.5">
+        <button id="btnCatPrev" type="button" aria-label="Geser kategori ke kiri"
+          class="hidden sm:flex shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 shadow-sm items-center justify-center text-base leading-none disabled:opacity-30 disabled:cursor-default transition">
+          ‹
+        </button>
+        <div id="categoryBar"
+          class="flex-1 flex items-center gap-2 overflow-x-auto cat-scrollbar pb-1.5 cursor-grab"></div>
+        <button id="btnCatNext" type="button" aria-label="Geser kategori ke kanan"
+          class="hidden sm:flex shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 shadow-sm items-center justify-center text-base leading-none disabled:opacity-30 disabled:cursor-default transition">
+          ›
+        </button>
+      </div>
     </div>
   </header>
 
@@ -84,13 +114,15 @@
   <input id="hiddenFileInput" type="file" accept="image/*" class="hidden" />
 
   <!-- Modal Detail Produk & Barcode -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden max-h-[92vh] flex flex-col">
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/70 backdrop-blur-sm cursor-pointer"></div>
+    <div class="relative z-10 bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col"
+         style="max-height: 85vh; max-height: 85dvh;">
       <!-- Bar Atas Modal -->
       <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-        <span id="modalCategory" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700"></span>
-        <button id="btnCloseModal" type="button"
-          class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 text-xl leading-none flex items-center justify-center">
+        <span id="modalCategory" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 truncate max-w-[80%]"></span>
+        <button id="btnCloseModal" type="button" aria-label="Tutup popup"
+          class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-xl leading-none flex items-center justify-center transition">
           ×
         </button>
       </div>
@@ -119,12 +151,12 @@
             </div>
 
             <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
-              <div>
+              <div class="min-w-0">
                 <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Kode PLU</p>
-                <p id="modalPlu" class="text-2xl font-mono font-bold text-slate-900 tracking-wide"></p>
+                <p id="modalPlu" class="text-2xl font-mono font-bold text-slate-900 tracking-wide truncate"></p>
               </div>
               <button id="btnCopyPlu" type="button"
-                class="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 active:scale-95 transition">
+                class="shrink-0 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 active:scale-95 transition">
                 Salin PLU
               </button>
             </div>
@@ -153,12 +185,12 @@
       <!-- Navigasi Prev / Next -->
       <div class="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50">
         <button id="btnPrevItem" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40">
+          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition">
           ← Sebelumnya
         </button>
         <span id="modalCounter" class="text-xs text-slate-500 font-medium"></span>
         <button id="btnNextItem" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40">
+          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition">
           Berikutnya →
         </button>
       </div>
@@ -170,10 +202,10 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI SUPABASE — salin SUPABASE_KEY yang sama dari file index.html
+    // KONFIGURASI SUPABASE
     // =========================================================================
     const SUPABASE_URL = 'https://jttrhpfulgovczsxdwdl.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_4aVWsMXNXT778tbrXgyIZA_DKvz-59f'; // Tempel key sb_publishable_... dari index.html
+    const SUPABASE_KEY = 'sb_publishable_4aVWsMXNXT778tbrXgyIZA_DKvz-59f';
     const TABLE_NAME = 'plu_items';
     const STORAGE_BUCKET = 'plu-images';
 
@@ -187,6 +219,13 @@
     let renderLimit = 60;
     let currentModalIdx = -1;
     let pendingUploadPlu = null;
+    let modalHistoryPushed = false;
+
+    // State Drag Kategori
+    let isDownCat = false;
+    let hasDraggedCat = false;
+    let startXCat = 0;
+    let scrollStartCat = 0;
 
     // Elemen DOM
     const statsText = document.getElementById('statsText');
@@ -194,6 +233,8 @@
     const searchInput = document.getElementById('searchInput');
     const btnClearSearch = document.getElementById('btnClearSearch');
     const categoryBar = document.getElementById('categoryBar');
+    const btnCatPrev = document.getElementById('btnCatPrev');
+    const btnCatNext = document.getElementById('btnCatNext');
     const catalogContainer = document.getElementById('catalogContainer');
     const loadMoreWrap = document.getElementById('loadMoreWrap');
     const btnLoadMore = document.getElementById('btnLoadMore');
@@ -202,6 +243,7 @@
     const btnEditMode = document.getElementById('btnEditMode');
     const hiddenFileInput = document.getElementById('hiddenFileInput');
     const detailModal = document.getElementById('detailModal');
+    const modalBackdrop = document.getElementById('modalBackdrop');
     const toast = document.getElementById('toast');
 
     function escapeHtml(str) {
@@ -231,6 +273,12 @@
 
     function hideAlert() {
       alertBox.classList.add('hidden');
+    }
+
+    function updateCatArrows() {
+      const maxScroll = categoryBar.scrollWidth - categoryBar.clientWidth;
+      btnCatPrev.disabled = categoryBar.scrollLeft <= 1;
+      btnCatNext.disabled = categoryBar.scrollLeft >= maxScroll - 1;
     }
 
     // Ambil seluruh data plu_items tanpa terpotong limit 1000 baris Supabase
@@ -290,6 +338,7 @@
     }
 
     function renderCategories() {
+      const prevScroll = categoryBar.scrollLeft;
       const counts = new Map();
       let noPhotoCount = 0;
 
@@ -316,6 +365,9 @@
           ${escapeHtml(c.label)}
         </button>`;
       }).join('');
+
+      categoryBar.scrollLeft = prevScroll;
+      requestAnimationFrame(updateCatArrows);
     }
 
     function applyFilters(resetLimit = false) {
@@ -473,9 +525,11 @@
         JsBarcode('#modalBarcode', String(item.plu || '0'), {
           format: 'CODE128',
           displayValue: false,
-          height: 52,
+          background: '#ffffff',
+          lineColor: '#000000',
+          height: 54,
           width: 2,
-          margin: 4
+          margin: 10
         });
       } catch (e) {
         document.getElementById('modalBarcode').innerHTML = '';
@@ -484,15 +538,38 @@
       document.getElementById('modalPhotoActions').classList.toggle('hidden', !editMode);
       document.getElementById('btnModalDeletePhoto').classList.toggle('hidden', !item.image_url);
 
+      const wasClosed = detailModal.classList.contains('hidden');
       detailModal.classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
+
+      if (wasClosed) {
+        try {
+          history.pushState({ modalOpen: true }, '');
+          modalHistoryPushed = true;
+        } catch (e) {}
+      }
     }
 
-    function closeModal() {
+    function hideModalDom() {
       detailModal.classList.add('hidden');
       document.body.classList.remove('overflow-hidden');
       currentModalIdx = -1;
     }
+
+    function closeModal() {
+      if (detailModal.classList.contains('hidden')) return;
+      const shouldPop = modalHistoryPushed;
+      modalHistoryPushed = false;
+      hideModalDom();
+      if (shouldPop) history.back();
+    }
+
+    window.addEventListener('popstate', () => {
+      if (!detailModal.classList.contains('hidden')) {
+        modalHistoryPushed = false;
+        hideModalDom();
+      }
+    });
 
     async function copyText(text) {
       try {
@@ -582,8 +659,14 @@
 
         renderCategories();
         applyFilters(false);
-        if (currentModalIdx >= 0 && filteredItems[currentModalIdx]?.plu === plu) {
-          openModal(currentModalIdx);
+
+        if (!detailModal.classList.contains('hidden')) {
+          const newIdx = filteredItems.findIndex(i => String(i.plu) === String(plu));
+          if (newIdx >= 0) {
+            openModal(newIdx);
+          } else {
+            closeModal();
+          }
         }
         showToast('Foto berhasil disimpan!');
       } catch (err) {
@@ -610,14 +693,22 @@
 
         renderCategories();
         applyFilters(false);
-        if (currentModalIdx >= 0) openModal(currentModalIdx);
+
+        if (!detailModal.classList.contains('hidden')) {
+          const newIdx = filteredItems.findIndex(i => String(i.plu) === String(plu));
+          if (newIdx >= 0) {
+            openModal(newIdx);
+          } else {
+            closeModal();
+          }
+        }
         showToast('Foto dihapus');
       } catch (err) {
         showToast(`Gagal menghapus: ${err.message}`, 3500);
       }
     }
 
-    // Event Listeners
+    // Event Listeners: Pencarian
     searchInput.addEventListener('input', () => applyFilters(true));
     btnClearSearch.addEventListener('click', () => {
       searchInput.value = '';
@@ -625,7 +716,56 @@
       applyFilters(true);
     });
 
+    // Event Listeners: Baris Kategori (Panah, Wheel, Drag, Klik)
+    categoryBar.addEventListener('scroll', updateCatArrows);
+    window.addEventListener('resize', updateCatArrows);
+    btnCatPrev.addEventListener('click', () => categoryBar.scrollBy({ left: -260, behavior: 'smooth' }));
+    btnCatNext.addEventListener('click', () => categoryBar.scrollBy({ left: 260, behavior: 'smooth' }));
+
+    categoryBar.addEventListener('wheel', e => {
+      if (categoryBar.scrollWidth <= categoryBar.clientWidth) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        categoryBar.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
+    categoryBar.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      isDownCat = true;
+      hasDraggedCat = false;
+      startXCat = e.pageX;
+      scrollStartCat = categoryBar.scrollLeft;
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDownCat) return;
+      const walk = e.pageX - startXCat;
+      if (Math.abs(walk) > 5) {
+        hasDraggedCat = true;
+        categoryBar.classList.add('cat-grabbing');
+      }
+      if (hasDraggedCat) {
+        categoryBar.scrollLeft = scrollStartCat - walk;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDownCat) return;
+      isDownCat = false;
+      categoryBar.classList.remove('cat-grabbing');
+      if (hasDraggedCat) {
+        setTimeout(() => { hasDraggedCat = false; }, 0);
+      }
+    });
+
     categoryBar.addEventListener('click', e => {
+      if (hasDraggedCat) {
+        e.preventDefault();
+        e.stopPropagation();
+        hasDraggedCat = false;
+        return;
+      }
       const btn = e.target.closest('button[data-cat]');
       if (!btn) return;
       activeCategory = btn.dataset.cat;
@@ -633,6 +773,7 @@
       applyFilters(true);
     });
 
+    // Event Listeners: Tampilan & Mode Edit
     btnGrid.addEventListener('click', () => {
       viewMode = 'grid';
       btnGrid.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-slate-900 shadow-sm';
@@ -659,6 +800,7 @@
       }
     });
 
+    // Event Listeners: Kartu Katalog & Upload
     catalogContainer.addEventListener('click', e => {
       const copyBtn = e.target.closest('button[data-copy-plu]');
       if (copyBtn) {
@@ -690,8 +832,11 @@
       renderCatalog();
     });
 
+    // Event Listeners: Modal
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
-    detailModal.addEventListener('click', e => { if (e.target === detailModal) closeModal(); });
+    detailModal.addEventListener('click', e => {
+      if (e.target === detailModal || e.target === modalBackdrop) closeModal();
+    });
     document.getElementById('btnCopyPlu').addEventListener('click', () => {
       const item = filteredItems[currentModalIdx];
       if (item) copyText(String(item.plu));
