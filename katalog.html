@@ -3,186 +3,317 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-Katalog PLU PULE</title>
+  <title>E-Katalog PLU — Yogya Kota Garut</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
+    :root {
+      --yogya-green: #00A759;
+      --yogya-green-dark: #008748;
+      --yogya-green-deeper: #007A41;
+      --yogya-green-soft: #E8F7EF;
+      --yogya-yellow: #FFCC2A;
+      --yogya-orange: #C94717;
+      --yogya-orange-hover: #B03B11;
+      --yogya-red: #C82328;
+    }
+
+    body {
+      background-color: #F8FAFC;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Strip 4 warna logo Yogya Kota Garut */
+    .yogya-ribbon {
+      height: 4px;
+      background: linear-gradient(
+        90deg,
+        #00A759 0%, #00A759 40%,
+        #FFCC2A 40%, #FFCC2A 60%,
+        #F26A36 60%, #F26A36 80%,
+        #EC3338 80%, #EC3338 100%
+      );
+    }
+
+    /* Scrollbar tipis untuk baris kategori */
     .cat-scrollbar {
       scrollbar-width: thin;
       scrollbar-color: #cbd5e1 transparent;
     }
-    .cat-scrollbar::-webkit-scrollbar {
-      height: 6px;
-    }
-    .cat-scrollbar::-webkit-scrollbar-track {
-      background: transparent;
-    }
+    .cat-scrollbar::-webkit-scrollbar { height: 6px; }
+    .cat-scrollbar::-webkit-scrollbar-track { background: transparent; }
     .cat-scrollbar::-webkit-scrollbar-thumb {
       background-color: #cbd5e1;
       border-radius: 9999px;
     }
-    .cat-scrollbar::-webkit-scrollbar-thumb:hover {
-      background-color: #94a3b8;
-    }
+    .cat-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
     .cat-grabbing {
       cursor: grabbing !important;
       user-select: none;
     }
+
+    /* Highlight kuning Yogya pada hasil pencarian */
+    mark.hl {
+      background-color: #FFCC2A;
+      color: #1E293B;
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    /* Animasi getar saat PIN salah */
     @keyframes pinShake {
       0%, 100% { transform: translateX(0); }
       20%, 60% { transform: translateX(-6px); }
       40%, 80% { transform: translateX(6px); }
     }
-    .pin-shake {
-      animation: pinShake 0.3s ease-in-out;
+    .pin-shake { animation: pinShake 0.3s ease-in-out; }
+
+    /* Kelas tombol tema Yogya (kontras WCAG AA) */
+    .btn-yogya-green { background-color: var(--yogya-green-dark); color: #FFFFFF; }
+    .btn-yogya-green:hover { background-color: var(--yogya-green-deeper); }
+    .btn-yogya-green-soft {
+      background-color: var(--yogya-green-soft);
+      color: var(--yogya-green-deeper);
+      border-color: #B7E4CB;
+    }
+    .btn-yogya-green-soft:hover { background-color: #D2EFE0; }
+    .btn-yogya-orange { background-color: var(--yogya-orange); color: #FFFFFF; }
+    .btn-yogya-orange:hover { background-color: var(--yogya-orange-hover); }
+    .btn-yogya-red { background-color: var(--yogya-red); color: #FFFFFF; }
+    .btn-yogya-red:hover { background-color: #A61B20; }
+    .focus-yogya:focus {
+      outline: none;
+      border-color: var(--yogya-green);
+      box-shadow: 0 0 0 3px rgba(0, 167, 89, 0.22);
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
   <!-- Header Sticky -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 py-3 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <a href="./index.html"
-             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
-            <span>←</span>
-            <span>Kelola PLU</span>
-          </a>
-          <div>
-            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">E-Katalog PULE</h1>
-            <p id="statsText" class="text-xs text-slate-500">Memuat data...</p>
+    <div class="yogya-ribbon"></div>
+
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 space-y-2.5">
+      <!-- Baris 1: Logo, Judul & Aksi Kanan -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Logo: pakai logo-yogya.png bila sudah di-upload, fallback SVG otomatis -->
+          <div class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center overflow-hidden p-0.5">
+            <img id="yogyaLogoImg" src="./logo-yogya.png" alt="Logo Yogya Kota Garut"
+              class="w-full h-full object-contain"
+              onerror="this.style.display='none'; document.getElementById('yogyaLogoFallback').classList.remove('hidden');" />
+            <svg id="yogyaLogoFallback" viewBox="0 0 64 64" class="hidden w-8 h-8" aria-hidden="true">
+              <path d="M10 14 C16 6, 26 8, 32 16 C38 8, 48 6, 54 14 C48 22, 39 26, 32 28 C25 26, 16 22, 10 14 Z" fill="#00A759"/>
+              <path d="M10 18 C14 30, 22 36, 30 39 L30 56 C23 56, 21 50, 21 43 C14 39, 10 30, 10 18 Z" fill="#FFCC2A"/>
+              <path d="M54 18 C50 30, 42 36, 34 39 L34 56 C41 56, 43 50, 43 43 C50 39, 54 30, 54 18 Z" fill="#F26A36"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight truncate flex items-center gap-2">
+              <span>E-Katalog PULE</span>
+              <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                    style="background-color:#E8F7EF; color:#007A41;">Yogya Kota Garut</span>
+            </h1>
+            <p id="statsText" class="text-xs text-slate-500 truncate">Memuat daftar barang...</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <!-- Switch Grid / List -->
-          <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100">
-            <button id="btnGrid" type="button"
-              class="px-2.5 py-1 text-xs font-medium rounded-md bg-white text-slate-900 shadow-sm">
-              Grid
-            </button>
-            <button id="btnList" type="button"
-              class="px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">
-              List
-            </button>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Pilihan Grid / List -->
+          <div class="inline-flex rounded-xl border border-slate-200 p-0.5 bg-slate-100" role="group" aria-label="Tampilan katalog">
+            <button id="btnGrid" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg transition">Grid</button>
+            <button id="btnList" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg transition">List</button>
           </div>
 
-          <!-- Toggle Mode Kelola Foto (Dilindungi PIN) -->
-          <button id="btnEditMode" type="button" title="Masukkan PIN untuk membuka akses kelola foto"
-            class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 transition">
-            🔒 Kelola Foto: OFF
+          <!-- Tombol Admin Halus (Dilindungi PIN) -->
+          <button id="btnEditMode" type="button" title="Khusus admin: atur foto produk & buka halaman Kelola PLU"
+            class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 text-slate-600 bg-white hover:bg-slate-100 transition flex items-center gap-1">
+            <span>🔒</span>
+            <span class="hidden sm:inline">Admin</span>
           </button>
         </div>
       </div>
 
-      <!-- Kolom Pencarian -->
-      <div class="relative">
-        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">🔍</span>
-        <input id="searchInput" type="search" autocomplete="off"
-          placeholder="Cari nama barang, kode PLU, atau kategori... (tekan /)"
-          class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base transition" />
-        <button id="btnClearSearch" type="button" aria-label="Hapus pencarian"
-          class="hidden absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-700 text-lg">
-          ×
-        </button>
+      <!-- Baris 2: Pencarian Pintar + Urutkan -->
+      <div class="flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none" aria-hidden="true">🔍</span>
+          <input id="searchInput" type="search" autocomplete="off" enterkeyhint="search"
+            placeholder="Ketik nama barang atau angka PLU (contoh: abc melon)"
+            class="focus-yogya w-full pl-10 pr-16 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm sm:text-base transition" />
+          <kbd class="hidden sm:inline-flex items-center justify-center absolute right-10 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 bg-white border border-slate-200 rounded pointer-events-none">/</kbd>
+          <button id="btnClearSearch" type="button" aria-label="Hapus pencarian"
+            class="hidden absolute inset-y-0 right-0 w-9 items-center justify-center text-slate-400 hover:text-slate-700 text-xl leading-none">
+            ×
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 sm:w-auto">
+          <label for="sortSelect" class="sr-only">Urutkan barang</label>
+          <select id="sortSelect"
+            class="focus-yogya flex-1 sm:flex-none px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 cursor-pointer">
+            <option value="name_asc">Urut: Nama A–Z</option>
+            <option value="name_desc">Urut: Nama Z–A</option>
+            <option value="plu_asc">Urut: PLU Kecil–Besar</option>
+            <option value="plu_desc">Urut: PLU Besar–Kecil</option>
+            <option value="no_photo_first" id="optSortNoPhoto" class="hidden">Urut: Belum Ada Foto Dulu</option>
+          </select>
+        </div>
       </div>
 
-      <!-- Filter Kategori (Scrollbar + Tombol Panah + Drag + Wheel) -->
+      <!-- Riwayat Pencarian Terakhir -->
+      <div id="recentSearchBar" class="hidden items-center gap-1.5 flex-wrap text-xs">
+        <span class="text-slate-400 font-medium">Terakhir dicari:</span>
+        <div id="recentChips" class="flex items-center gap-1.5 flex-wrap"></div>
+        <button id="btnClearRecent" type="button" class="text-[11px] text-slate-400 hover:text-slate-700 underline ml-1">Hapus</button>
+      </div>
+
+      <!-- Baris 3: Filter Kategori (Scrollbar + Panah + Fade Ujung + Wheel + Drag) -->
       <div class="relative flex items-center gap-1.5">
         <button id="btnCatPrev" type="button" aria-label="Geser kategori ke kiri"
           class="hidden sm:flex shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 shadow-sm items-center justify-center text-base leading-none disabled:opacity-30 disabled:cursor-default transition">
           ‹
         </button>
-        <div id="categoryBar"
-          class="flex-1 flex items-center gap-2 overflow-x-auto cat-scrollbar pb-1.5 cursor-grab"></div>
+        <div class="relative flex-1 min-w-0">
+          <div id="catFadeLeft" class="hidden pointer-events-none absolute left-0 top-0 bottom-1.5 w-8 z-10 bg-gradient-to-r from-white to-transparent"></div>
+          <div id="catFadeRight" class="hidden pointer-events-none absolute right-0 top-0 bottom-1.5 w-8 z-10 bg-gradient-to-l from-white to-transparent"></div>
+          <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto cat-scrollbar pb-1.5 cursor-grab"></div>
+        </div>
         <button id="btnCatNext" type="button" aria-label="Geser kategori ke kanan"
           class="hidden sm:flex shrink-0 w-7 h-7 rounded-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 shadow-sm items-center justify-center text-base leading-none disabled:opacity-30 disabled:cursor-default transition">
           ›
         </button>
       </div>
     </div>
+
+    <!-- Banner Mode Admin (Hanya muncul setelah PIN benar) -->
+    <div id="adminBanner" class="hidden border-t border-amber-300 bg-amber-50">
+      <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold"
+                style="background-color:#FFCC2A; color:#1E293B;">
+            🔓 Mode Admin Aktif
+          </span>
+          <span id="adminAutoLockText" class="text-amber-900 font-medium">Terkunci otomatis dalam 10:00</span>
+          <div class="flex items-center gap-2">
+            <div class="w-24 sm:w-28 h-2 rounded-full bg-amber-200 overflow-hidden">
+              <div id="photoProgressBar" class="h-full rounded-full transition-all duration-300" style="width:0%; background-color:#00A759;"></div>
+            </div>
+            <span id="photoProgressLabel" class="font-semibold text-amber-950"></span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnQuickNoPhoto" type="button"
+            class="px-2.5 py-1 rounded-lg border border-red-200 bg-white text-xs font-semibold hover:bg-red-50 transition"
+            style="color:#C82328;">
+            Belum Ada Foto (0)
+          </button>
+          <a href="./index.html"
+            class="btn-yogya-green inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition">
+            Kelola PLU &amp; Cetak A4 →
+          </a>
+          <button id="btnLockAdmin" type="button" class="btn-yogya-red px-2.5 py-1 rounded-lg text-xs font-semibold transition">
+            Kunci
+          </button>
+        </div>
+      </div>
+    </div>
   </header>
 
   <!-- Konten Utama -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 flex-1">
     <div id="alertBox" class="hidden mb-4 p-4 rounded-xl border text-sm"></div>
     <div id="catalogContainer"></div>
     <div id="loadMoreWrap" class="hidden text-center mt-6">
       <button id="btnLoadMore" type="button"
-        class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-100 shadow-sm">
+        class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100 shadow-sm transition">
         Tampilkan Lebih Banyak
       </button>
     </div>
   </main>
 
+  <footer class="max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 text-center text-[11px] text-slate-400">
+    E-Katalog PULE • Yogya Kota Garut — Ketuk barang untuk memperbesar foto &amp; barcode
+  </footer>
+
+  <!-- Tombol Mengambang Ke Atas -->
+  <button id="btnScrollTop" type="button" aria-label="Kembali ke atas"
+    class="hidden fixed bottom-5 right-4 z-40 w-11 h-11 rounded-full btn-yogya-green shadow-lg items-center justify-center text-lg font-bold transition active:scale-95">
+    ↑
+  </button>
+
   <!-- Hidden File Input untuk Upload Foto -->
   <input id="hiddenFileInput" type="file" accept="image/*" class="hidden" />
 
   <!-- Modal Detail Produk & Barcode -->
-  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
     <div id="modalBackdrop" class="absolute inset-0 bg-slate-900/70 backdrop-blur-sm cursor-pointer"></div>
     <div class="relative z-10 bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col"
-         style="max-height: 85vh; max-height: 85dvh;">
-      <!-- Bar Atas Modal -->
-      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-        <span id="modalCategory" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 truncate max-w-[80%]"></span>
+         style="max-height: 88vh; max-height: 88dvh;">
+      <div class="yogya-ribbon"></div>
+
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 gap-2">
+        <span id="modalCategory" class="text-xs font-bold px-2.5 py-1 rounded-full truncate max-w-[80%]"
+              style="background-color:#E8F7EF; color:#007A41;"></span>
         <button id="btnCloseModal" type="button" aria-label="Tutup popup"
-          class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-xl leading-none flex items-center justify-center transition">
+          class="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-2xl leading-none flex items-center justify-center transition">
           ×
         </button>
       </div>
 
-      <!-- Isi Modal -->
-      <div class="overflow-y-auto p-4 sm:p-6 space-y-5 flex-1">
+      <!-- Isi Modal (Bisa geser kiri/kanan di HP) -->
+      <div id="modalSwipeArea" class="overflow-y-auto p-4 sm:p-6 space-y-5 flex-1">
         <div class="grid sm:grid-cols-2 gap-5 items-center">
-          <!-- Preview Foto -->
-          <div class="relative aspect-square bg-slate-100 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center">
+          <div class="relative aspect-square bg-white rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center p-2">
             <img id="modalImage" alt="Foto Produk" class="w-full h-full object-contain bg-white hidden" />
             <div id="modalImagePlaceholder" class="text-center p-4 text-slate-400">
-              <div class="text-4xl mb-2">📦</div>
-              <p class="text-xs font-medium">Foto belum tersedia</p>
+              <div class="text-5xl mb-2">📦</div>
+              <p class="text-xs font-medium">Foto barang belum tersedia</p>
             </div>
-            <div id="modalUploadOverlay" class="hidden absolute inset-0 bg-slate-900/60 text-white flex flex-col items-center justify-center gap-2 text-sm font-medium">
+            <div id="modalUploadOverlay" class="hidden absolute inset-0 bg-slate-900/65 text-white flex-col items-center justify-center gap-2 text-sm font-medium">
               <div class="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               <span>Mengunggah foto...</span>
             </div>
           </div>
 
-          <!-- Info Barang + Barcode -->
-          <div class="space-y-4">
+          <div class="space-y-3.5">
             <div>
-              <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Nama Barang</p>
-              <h2 id="modalName" class="text-xl font-bold text-slate-900 leading-snug mt-0.5"></h2>
+              <p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Nama Barang</p>
+              <h2 id="modalName" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug mt-0.5"></h2>
             </div>
 
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="rounded-xl p-3 border flex items-center justify-between gap-2"
+                 style="background-color:#E8F7EF; border-color:#B7E4CB;">
               <div class="min-w-0">
-                <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Kode PLU</p>
-                <p id="modalPlu" class="text-2xl font-mono font-bold text-slate-900 tracking-wide truncate"></p>
+                <p class="text-[10px] uppercase tracking-wider font-bold" style="color:#007A41;">Kode PLU</p>
+                <p id="modalPlu" class="text-2xl sm:text-3xl font-mono font-extrabold text-slate-900 tracking-wide truncate"></p>
               </div>
               <button id="btnCopyPlu" type="button"
-                class="shrink-0 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 active:scale-95 transition">
+                class="btn-yogya-green shrink-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold active:scale-95 transition">
                 Salin PLU
               </button>
             </div>
 
-            <!-- Barcode Code128 siap scan -->
-            <div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-col items-center">
+            <div class="bg-white rounded-xl border-2 border-slate-200 p-3 flex flex-col items-center">
               <svg id="modalBarcode" class="max-w-full"></svg>
-              <p class="text-[11px] text-slate-400 mt-1">Arahkan scanner langsung ke layar</p>
+              <p class="text-[11px] text-slate-500 text-center mt-1 leading-snug">
+                Arahkan scanner ke barcode di atas.<br class="sm:hidden" /> Naikkan kecerahan layar HP bila sulit terbaca.
+              </p>
             </div>
 
-            <!-- Kontrol Upload Foto (muncul saat Mode Kelola Foto ON) -->
-            <div id="modalPhotoActions" class="hidden flex gap-2 pt-1">
+            <div id="modalPhotoActions" class="hidden gap-2 pt-1">
               <button id="btnModalUpload" type="button"
-                class="flex-1 px-3 py-2.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold hover:bg-blue-700 transition">
+                class="btn-yogya-orange flex-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
                 Upload / Ganti Foto
               </button>
               <button id="btnModalDeletePhoto" type="button"
-                class="hidden px-3 py-2.5 rounded-xl border border-rose-200 text-rose-600 text-xs sm:text-sm font-semibold hover:bg-rose-50 transition">
+                class="hidden px-3 py-2.5 rounded-xl border border-red-200 bg-white text-xs sm:text-sm font-bold hover:bg-red-50 transition"
+                style="color:#C82328;">
                 Hapus
               </button>
             </div>
@@ -190,29 +321,32 @@
         </div>
       </div>
 
-      <!-- Navigasi Prev / Next -->
-      <div class="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50">
+      <div class="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50 gap-2">
         <button id="btnPrevItem" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition">
+          class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-35 transition">
           ← Sebelumnya
         </button>
-        <span id="modalCounter" class="text-xs text-slate-500 font-medium"></span>
+        <div class="text-center">
+          <span id="modalCounter" class="text-xs text-slate-600 font-bold block"></span>
+          <span class="sm:hidden text-[10px] text-slate-400">Geser foto kiri/kanan</span>
+        </div>
         <button id="btnNextItem" type="button"
-          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition">
+          class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-35 transition">
           Berikutnya →
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal PIN Kelola Foto -->
+  <!-- Modal PIN Admin -->
   <div id="pinModal" class="hidden fixed inset-0 z-[55] flex items-center justify-center p-4">
     <div id="pinBackdrop" class="absolute inset-0 bg-slate-900/70 backdrop-blur-sm cursor-pointer"></div>
     <div class="relative z-10 bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+      <div class="yogya-ribbon"></div>
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
         <div class="flex items-center gap-2">
           <span class="text-lg">🔐</span>
-          <h2 class="text-base font-bold text-slate-900">Akses Kelola Foto</h2>
+          <h2 class="text-base font-bold text-slate-900">Masuk Mode Admin</h2>
         </div>
         <button id="btnClosePin" type="button" aria-label="Tutup popup PIN"
           class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-800 text-xl leading-none flex items-center justify-center transition">
@@ -221,21 +355,21 @@
       </div>
 
       <form id="pinForm" class="p-5 space-y-4">
-        <p class="text-xs sm:text-sm text-slate-500">
-          Masukkan PIN untuk mengaktifkan upload, ganti, atau hapus foto produk.
+        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          Khusus admin untuk menambah/mengganti foto produk atau membuka halaman <strong>Kelola PLU &amp; Cetak A4</strong>.
         </p>
 
         <div class="relative">
           <input id="pinInput" type="password" inputmode="numeric" autocomplete="off"
             placeholder="••••••"
-            class="w-full px-4 py-3 pr-16 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-center font-mono text-xl tracking-[0.35em] transition" />
+            class="focus-yogya w-full px-4 py-3 pr-16 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-center font-mono text-xl tracking-[0.35em] transition" />
           <button id="btnTogglePin" type="button"
             class="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800">
             Lihat
           </button>
         </div>
 
-        <p id="pinError" class="hidden text-xs font-medium text-rose-600 text-center"></p>
+        <p id="pinError" class="hidden text-xs font-semibold text-center" style="color:#C82328;"></p>
 
         <div class="flex gap-2 pt-1">
           <button id="btnCancelPin" type="button"
@@ -243,7 +377,7 @@
             Batal
           </button>
           <button id="btnSubmitPin" type="submit"
-            class="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition">
+            class="btn-yogya-green flex-1 px-4 py-2.5 rounded-xl text-sm font-bold disabled:opacity-50 transition">
             Masuk
           </button>
         </div>
@@ -252,11 +386,11 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold shadow-lg whitespace-nowrap"></div>
 
   <script>
     // =========================================================================
-    // KONFIGURASI SUPABASE & PIN KELOLA FOTO
+    // KONFIGURASI SUPABASE & PIN ADMIN
     // =========================================================================
     const SUPABASE_URL = 'https://jttrhpfulgovczsxdwdl.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_4aVWsMXNXT778tbrXgyIZA_DKvz-59f';
@@ -267,48 +401,87 @@
     const EDIT_PIN = '654321';
     const MAX_PIN_ATTEMPTS = 5;
     const PIN_LOCK_SECONDS = 15;
+    const ADMIN_AUTO_LOCK_MINUTES = 10;
+
+    const LS_VIEW_KEY = 'yogya_ekatalog_view';
+    const LS_RECENT_KEY = 'yogya_ekatalog_recent';
+
+    function lsGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch { return fallback; }
+    }
+    function lsSet(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+
+    // Helper toggle display agar tidak bentrok antara hidden & flex
+    function setFlexVisible(el, visible) {
+      el.classList.toggle('hidden', !visible);
+      el.classList.toggle('flex', visible);
+    }
 
     // State Aplikasi
     let db = null;
     let allItems = [];
     let filteredItems = [];
     let activeCategory = 'SEMUA';
-    let viewMode = 'grid';
+    let sortMode = 'name_asc';
+    let viewMode = lsGet(LS_VIEW_KEY, 'grid') === 'list' ? 'list' : 'grid';
     let editMode = false;
     let renderLimit = 60;
     let currentModalIdx = -1;
     let pendingUploadPlu = null;
     let modalHistoryPushed = false;
     let pinHistoryPushed = false;
-
-    // State Percobaan PIN
+    let adminExpiresAt = 0;
+    let adminTimerInterval = null;
     let pinFailCount = 0;
     let pinLockedUntil = 0;
     let pinLockInterval = null;
-
-    // State Drag Kategori
     let isDownCat = false;
     let hasDraggedCat = false;
     let startXCat = 0;
     let scrollStartCat = 0;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let recentSaveTimer = null;
 
     // Elemen DOM
     const statsText = document.getElementById('statsText');
     const alertBox = document.getElementById('alertBox');
     const searchInput = document.getElementById('searchInput');
     const btnClearSearch = document.getElementById('btnClearSearch');
+    const sortSelect = document.getElementById('sortSelect');
+    const optSortNoPhoto = document.getElementById('optSortNoPhoto');
+    const recentSearchBar = document.getElementById('recentSearchBar');
+    const recentChips = document.getElementById('recentChips');
+    const btnClearRecent = document.getElementById('btnClearRecent');
     const categoryBar = document.getElementById('categoryBar');
     const btnCatPrev = document.getElementById('btnCatPrev');
     const btnCatNext = document.getElementById('btnCatNext');
+    const catFadeLeft = document.getElementById('catFadeLeft');
+    const catFadeRight = document.getElementById('catFadeRight');
+    const adminBanner = document.getElementById('adminBanner');
+    const adminAutoLockText = document.getElementById('adminAutoLockText');
+    const photoProgressBar = document.getElementById('photoProgressBar');
+    const photoProgressLabel = document.getElementById('photoProgressLabel');
+    const btnQuickNoPhoto = document.getElementById('btnQuickNoPhoto');
+    const btnLockAdmin = document.getElementById('btnLockAdmin');
     const catalogContainer = document.getElementById('catalogContainer');
     const loadMoreWrap = document.getElementById('loadMoreWrap');
     const btnLoadMore = document.getElementById('btnLoadMore');
+    const btnScrollTop = document.getElementById('btnScrollTop');
     const btnGrid = document.getElementById('btnGrid');
     const btnList = document.getElementById('btnList');
     const btnEditMode = document.getElementById('btnEditMode');
     const hiddenFileInput = document.getElementById('hiddenFileInput');
     const detailModal = document.getElementById('detailModal');
     const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalSwipeArea = document.getElementById('modalSwipeArea');
+    const modalPhotoActions = document.getElementById('modalPhotoActions');
+    const modalUploadOverlay = document.getElementById('modalUploadOverlay');
     const pinModal = document.getElementById('pinModal');
     const pinBackdrop = document.getElementById('pinBackdrop');
     const pinForm = document.getElementById('pinForm');
@@ -327,6 +500,42 @@
         .replace(/'/g, '&#039;');
     }
 
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // Highlight aman tanpa risiko XSS
+    function highlightText(rawText, tokens) {
+      const text = String(rawText ?? '');
+      if (!text || !tokens || tokens.length === 0) return escapeHtml(text);
+
+      const cleanTokens = [...new Set(tokens.filter(t => t.length >= 2))];
+      if (cleanTokens.length === 0) return escapeHtml(text);
+
+      cleanTokens.sort((a, b) => b.length - a.length);
+      const pattern = new RegExp(`(${cleanTokens.map(escapeRegex).join('|')})`, 'gi');
+
+      let out = '';
+      let lastIdx = 0;
+      let match;
+      while ((match = pattern.exec(text)) !== null) {
+        out += escapeHtml(text.slice(lastIdx, match.index));
+        out += `<mark class="hl">${escapeHtml(match[0])}</mark>`;
+        lastIdx = match.index + match[0].length;
+        if (match[0].length === 0) pattern.lastIndex++;
+      }
+      out += escapeHtml(text.slice(lastIdx));
+      return out;
+    }
+
+    function stripLeadingZeros(str) {
+      return String(str || '').replace(/^0+/, '') || '0';
+    }
+
+    function getQueryTokens(rawQuery) {
+      return String(rawQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    }
+
     function showToast(msg, duration = 2000) {
       toast.textContent = msg;
       toast.classList.remove('hidden');
@@ -336,41 +545,152 @@
 
     function showAlert(html, type = 'error') {
       const styles = type === 'warn'
-        ? 'bg-amber-50 border-amber-200 text-amber-800'
-        : 'bg-rose-50 border-rose-200 text-rose-800';
+        ? 'bg-amber-50 border-amber-200 text-amber-900'
+        : 'bg-red-50 border-red-200 text-red-900';
       alertBox.className = `mb-4 p-4 rounded-xl border text-sm ${styles}`;
       alertBox.innerHTML = html;
       alertBox.classList.remove('hidden');
     }
 
-    function hideAlert() {
-      alertBox.classList.add('hidden');
+    function hideAlert() { alertBox.classList.add('hidden'); }
+
+    // Riwayat pencarian terakhir (maks 4)
+    function loadRecentSearches() {
+      try {
+        const parsed = JSON.parse(lsGet(LS_RECENT_KEY, '[]'));
+        return Array.isArray(parsed) ? parsed.slice(0, 4) : [];
+      } catch { return []; }
+    }
+
+    function saveRecentSearch(query) {
+      const clean = query.trim();
+      if (clean.length < 2) return;
+      const existing = loadRecentSearches().filter(q => q.toLowerCase() !== clean.toLowerCase());
+      existing.unshift(clean);
+      lsSet(LS_RECENT_KEY, JSON.stringify(existing.slice(0, 4)));
+      renderRecentSearches();
+    }
+
+    function renderRecentSearches() {
+      const list = loadRecentSearches();
+      const show = list.length > 0 && searchInput.value.trim().length === 0;
+      if (show) {
+        recentChips.innerHTML = list.map(term => `
+          <button type="button" data-recent="${escapeHtml(term)}"
+            class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">
+            ${escapeHtml(term)}
+          </button>`).join('');
+      }
+      setFlexVisible(recentSearchBar, show);
+    }
+
+    function syncViewToggleUI() {
+      const activeCls = 'px-2.5 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm transition';
+      const inactiveCls = 'px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition';
+      if (viewMode === 'grid') {
+        btnGrid.className = activeCls;
+        btnGrid.style.color = '#007A41';
+        btnList.className = inactiveCls;
+        btnList.style.color = '';
+      } else {
+        btnList.className = activeCls;
+        btnList.style.color = '#007A41';
+        btnGrid.className = inactiveCls;
+        btnGrid.style.color = '';
+      }
     }
 
     function updateCatArrows() {
       const maxScroll = categoryBar.scrollWidth - categoryBar.clientWidth;
-      btnCatPrev.disabled = categoryBar.scrollLeft <= 1;
-      btnCatNext.disabled = categoryBar.scrollLeft >= maxScroll - 1;
+      const atLeft = categoryBar.scrollLeft <= 1;
+      const atRight = categoryBar.scrollLeft >= maxScroll - 1;
+      btnCatPrev.disabled = atLeft;
+      btnCatNext.disabled = atRight;
+      catFadeLeft.classList.toggle('hidden', atLeft || maxScroll <= 2);
+      catFadeRight.classList.toggle('hidden', atRight || maxScroll <= 2);
     }
 
-    // Update tampilan tombol Kelola Foto
+    // Auto-lock Mode Admin
+    function formatMMSS(sec) {
+      const s = Math.max(0, sec);
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function resetAdminTimer() {
+      if (!editMode) return;
+      adminExpiresAt = Date.now() + ADMIN_AUTO_LOCK_MINUTES * 60 * 1000;
+      updateAdminTimerText();
+    }
+
+    function updateAdminTimerText() {
+      if (!editMode) return;
+      const remaining = Math.ceil((adminExpiresAt - Date.now()) / 1000);
+      if (remaining <= 0) {
+        lockAdminMode('Mode Admin otomatis dikunci karena tidak ada aktivitas');
+        return;
+      }
+      adminAutoLockText.textContent = `Terkunci otomatis dalam ${formatMMSS(remaining)}`;
+    }
+
+    function updatePhotoProgress() {
+      const total = allItems.length;
+      const withPhoto = allItems.filter(i => Boolean(i.image_url)).length;
+      const noPhoto = total - withPhoto;
+      const pct = total > 0 ? Math.round((withPhoto / total) * 1000) / 10 : 0;
+      photoProgressBar.style.width = `${pct}%`;
+      photoProgressLabel.textContent = `${withPhoto}/${total} berfoto (${String(pct).replace('.', ',')}%)`;
+      btnQuickNoPhoto.textContent = `Belum Ada Foto (${noPhoto})`;
+    }
+
+    function unlockAdminMode() {
+      editMode = true;
+      adminExpiresAt = Date.now() + ADMIN_AUTO_LOCK_MINUTES * 60 * 1000;
+      if (adminTimerInterval) clearInterval(adminTimerInterval);
+      adminTimerInterval = setInterval(updateAdminTimerText, 1000);
+      syncEditModeUI();
+      updateAdminTimerText();
+      showToast('Mode Admin aktif');
+    }
+
+    function lockAdminMode(toastMsg = 'Mode Admin dikunci') {
+      editMode = false;
+      if (adminTimerInterval) {
+        clearInterval(adminTimerInterval);
+        adminTimerInterval = null;
+      }
+      if (activeCategory === 'TANPA_FOTO') activeCategory = 'SEMUA';
+      if (sortMode === 'no_photo_first') {
+        sortMode = 'name_asc';
+        sortSelect.value = 'name_asc';
+      }
+      syncEditModeUI();
+      if (toastMsg) showToast(toastMsg);
+    }
+
     function syncEditModeUI() {
       if (editMode) {
-        btnEditMode.textContent = '🔓 Kelola Foto: ON';
-        btnEditMode.title = 'Klik untuk mengunci kembali Mode Kelola Foto';
-        btnEditMode.className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-blue-600 text-white bg-blue-600 hover:bg-blue-700 transition';
+        btnEditMode.innerHTML = '<span>🔓</span><span class="hidden sm:inline">Admin ON</span>';
+        btnEditMode.title = 'Klik untuk mengunci kembali Mode Admin';
+        btnEditMode.className = 'px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl border text-slate-900 shadow-sm transition flex items-center gap-1';
+        btnEditMode.style.backgroundColor = '#FFCC2A';
+        btnEditMode.style.borderColor = '#EAB308';
       } else {
-        btnEditMode.textContent = '🔒 Kelola Foto: OFF';
-        btnEditMode.title = 'Masukkan PIN untuk membuka akses kelola foto';
-        btnEditMode.className = 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 transition';
+        btnEditMode.innerHTML = '<span>🔒</span><span class="hidden sm:inline">Admin</span>';
+        btnEditMode.title = 'Khusus admin: atur foto produk & buka halaman Kelola PLU';
+        btnEditMode.className = 'px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 text-slate-600 bg-white hover:bg-slate-100 transition flex items-center gap-1';
+        btnEditMode.style.backgroundColor = '';
+        btnEditMode.style.borderColor = '';
       }
-      renderCatalog();
-      if (!detailModal.classList.contains('hidden')) {
-        document.getElementById('modalPhotoActions').classList.toggle('hidden', !editMode);
-      }
+
+      adminBanner.classList.toggle('hidden', !editMode);
+      optSortNoPhoto.classList.toggle('hidden', !editMode);
+      updatePhotoProgress();
+      renderCategories();
+      applyFilters(false);
+      if (!detailModal.classList.contains('hidden')) setFlexVisible(modalPhotoActions, editMode);
     }
 
-    // Kelola Popup PIN
+    // Popup PIN
     function updatePinLockState() {
       const remaining = Math.ceil((pinLockedUntil - Date.now()) / 1000);
       if (remaining > 0) {
@@ -400,11 +720,8 @@
       pinInput.classList.remove('pin-shake');
 
       const locked = updatePinLockState();
-      if (!locked) {
-        pinError.classList.add('hidden');
-      } else if (!pinLockInterval) {
-        pinLockInterval = setInterval(updatePinLockState, 500);
-      }
+      if (!locked) pinError.classList.add('hidden');
+      else if (!pinLockInterval) pinLockInterval = setInterval(updatePinLockState, 500);
 
       const wasClosed = pinModal.classList.contains('hidden');
       pinModal.classList.remove('hidden');
@@ -414,19 +731,14 @@
         try {
           history.pushState({ pinOpen: true }, '');
           pinHistoryPushed = true;
-        } catch (e) {}
+        } catch {}
       }
-
-      if (!locked) {
-        setTimeout(() => pinInput.focus(), 50);
-      }
+      if (!locked) setTimeout(() => pinInput.focus(), 50);
     }
 
     function hidePinDom() {
       pinModal.classList.add('hidden');
-      if (detailModal.classList.contains('hidden')) {
-        document.body.classList.remove('overflow-hidden');
-      }
+      if (detailModal.classList.contains('hidden')) document.body.classList.remove('overflow-hidden');
     }
 
     function closePinModal() {
@@ -437,11 +749,11 @@
       if (shouldPop) history.back();
     }
 
-    // Ambil seluruh data plu_items tanpa terpotong limit 1000 baris Supabase
+    // Muat seluruh baris dari Supabase (bebas batas 1000 baris)
     async function loadAllItems() {
       if (!SUPABASE_KEY.trim()) {
         statsText.textContent = 'Konfigurasi belum lengkap';
-        showAlert('Isi variabel <strong>SUPABASE_KEY</strong> di dalam <code>katalog.html</code> menggunakan publishable key dari <code>index.html</code>.', 'warn');
+        showAlert('Isi variabel <strong>SUPABASE_KEY</strong> di dalam <code>katalog.html</code> menggunakan key dari <code>index.html</code>.', 'warn');
         return;
       }
 
@@ -468,12 +780,14 @@
 
         allItems = combined;
         hideAlert();
+        updatePhotoProgress();
         renderCategories();
+        renderRecentSearches();
         applyFilters(true);
       } catch (err) {
         statsText.textContent = 'Gagal memuat data';
         catalogContainer.innerHTML = '';
-        showAlert(`Gagal mengambil data dari Supabase: <strong>${escapeHtml(err.message)}</strong>`);
+        showAlert(`Gagal mengambil data dari database: <strong>${escapeHtml(err.message)}</strong>`);
       }
     }
 
@@ -481,15 +795,14 @@
       catalogContainer.innerHTML = `
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
           ${Array.from({ length: 10 }).map(() => `
-            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden animate-pulse">
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden animate-pulse">
               <div class="aspect-square bg-slate-200"></div>
               <div class="p-3 space-y-2">
                 <div class="h-3 bg-slate-200 rounded w-1/2"></div>
                 <div class="h-4 bg-slate-200 rounded w-4/5"></div>
-                <div class="h-3 bg-slate-200 rounded w-1/3"></div>
+                <div class="h-6 bg-slate-200 rounded w-full"></div>
               </div>
-            </div>
-          `).join('')}
+            </div>`).join('')}
         </div>`;
     }
 
@@ -505,56 +818,116 @@
       }
 
       const sortedCats = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'id'));
-      const chips = [
-        { key: 'SEMUA', label: `Semua (${allItems.length})` },
-        { key: 'TANPA_FOTO', label: `Belum Ada Foto (${noPhotoCount})` },
-        ...sortedCats.map(kat => ({ key: kat, label: `${kat} (${counts.get(kat)})` }))
-      ];
+      const chips = [{ key: 'SEMUA', label: `Semua (${allItems.length})`, isAlert: false }];
+      if (editMode) {
+        chips.push({ key: 'TANPA_FOTO', label: `Belum Ada Foto (${noPhotoCount})`, isAlert: true });
+      }
+      for (const kat of sortedCats) {
+        chips.push({ key: kat, label: `${kat} (${counts.get(kat)})`, isAlert: false });
+      }
 
       categoryBar.innerHTML = chips.map(c => {
         const active = activeCategory === c.key;
-        const cls = active
-          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
-        return `<button type="button" data-cat="${escapeHtml(c.key)}"
-          class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${cls}">
-          ${escapeHtml(c.label)}
-        </button>`;
+        let style = '';
+        let cls = 'shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap';
+
+        if (active && c.isAlert) {
+          cls += ' text-white shadow-sm';
+          style = 'background-color:#C82328; border-color:#C82328;';
+        } else if (active) {
+          cls += ' text-white shadow-sm';
+          style = 'background-color:#008748; border-color:#008748;';
+        } else if (c.isAlert) {
+          cls += ' bg-red-50 border-red-200 hover:bg-red-100';
+          style = 'color:#C82328;';
+        } else {
+          cls += ' bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+        }
+        return `<button type="button" data-cat="${escapeHtml(c.key)}" class="${cls}" style="${style}">${escapeHtml(c.label)}</button>`;
       }).join('');
 
       categoryBar.scrollLeft = prevScroll;
       requestAnimationFrame(updateCatArrows);
     }
 
+    function comparePlu(a, b) {
+      const sa = String(a || '');
+      const sb = String(b || '');
+      if (/^\d+$/.test(sa) && /^\d+$/.test(sb)) {
+        const na = BigInt(sa);
+        const nb = BigInt(sb);
+        if (na < nb) return -1;
+        if (na > nb) return 1;
+        return sa.localeCompare(sb);
+      }
+      return sa.localeCompare(sb, 'id', { numeric: true });
+    }
+
     function applyFilters(resetLimit = false) {
       if (resetLimit) renderLimit = 60;
-      const q = searchInput.value.trim().toLowerCase();
-      btnClearSearch.classList.toggle('hidden', q.length === 0);
+      const rawQ = searchInput.value.trim();
+      const tokens = getQueryTokens(rawQ);
+      setFlexVisible(btnClearSearch, rawQ.length > 0);
+      renderRecentSearches();
 
-      filteredItems = allItems.filter(item => {
+      const matched = allItems.filter(item => {
         const kat = (item.kategori || 'Tanpa Kategori').trim();
         if (activeCategory === 'TANPA_FOTO' && item.image_url) return false;
         if (activeCategory !== 'SEMUA' && activeCategory !== 'TANPA_FOTO' && kat !== activeCategory) return false;
+        if (tokens.length === 0) return true;
 
-        if (!q) return true;
-        const nama = String(item.nama_barang || '').toLowerCase();
-        const plu = String(item.plu || '').toLowerCase();
-        return nama.includes(q) || plu.includes(q) || kat.toLowerCase().includes(q);
+        const namaLower = String(item.nama_barang || '').toLowerCase();
+        const katLower = kat.toLowerCase();
+        const pluLower = String(item.plu || '').toLowerCase();
+        const pluNoZero = stripLeadingZeros(pluLower);
+
+        return tokens.every(tok => {
+          const tokNoZero = /^\d+$/.test(tok) ? stripLeadingZeros(tok) : null;
+          return namaLower.includes(tok) ||
+                 katLower.includes(tok) ||
+                 pluLower.includes(tok) ||
+                 (tokNoZero !== null && pluNoZero.includes(tokNoZero));
+        });
       });
 
-      const withPhoto = allItems.filter(i => Boolean(i.image_url)).length;
-      statsText.textContent = `${filteredItems.length} ditampilkan · ${allItems.length} total PLU · ${withPhoto} berfoto`;
+      matched.sort((a, b) => {
+        if (sortMode === 'name_desc') return String(b.nama_barang || '').localeCompare(String(a.nama_barang || ''), 'id');
+        if (sortMode === 'plu_asc') return comparePlu(a.plu, b.plu);
+        if (sortMode === 'plu_desc') return comparePlu(b.plu, a.plu);
+        if (sortMode === 'no_photo_first') {
+          const fa = a.image_url ? 1 : 0;
+          const fb = b.image_url ? 1 : 0;
+          if (fa !== fb) return fa - fb;
+        }
+        return String(a.nama_barang || '').localeCompare(String(b.nama_barang || ''), 'id');
+      });
 
-      renderCatalog();
+      filteredItems = matched;
+
+      if (editMode) {
+        const withPhoto = allItems.filter(i => Boolean(i.image_url)).length;
+        statsText.textContent = `${filteredItems.length} ditampilkan · ${allItems.length} total · ${withPhoto} ada foto`;
+      } else {
+        statsText.textContent = activeCategory === 'SEMUA' && tokens.length === 0
+          ? `${allItems.length} barang tersedia`
+          : `${filteredItems.length} dari ${allItems.length} barang ditemukan`;
+      }
+
+      renderCatalog(tokens);
     }
 
-    function renderCatalog() {
+    function renderCatalog(tokens = getQueryTokens(searchInput.value)) {
       if (filteredItems.length === 0) {
         catalogContainer.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
-            <div class="text-4xl mb-2">🔎</div>
-            <p class="font-semibold text-slate-700">Barang tidak ditemukan</p>
-            <p class="text-sm mt-1">Coba kata kunci lain atau pilih kategori <strong>Semua</strong>.</p>
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 sm:p-10 text-center text-slate-500 space-y-3">
+            <div class="text-4xl">🔎</div>
+            <div>
+              <p class="font-bold text-slate-800 text-base">Barang tidak ditemukan</p>
+              <p class="text-sm mt-1">Coba ketik kata lebih singkat (contoh: <strong>abc</strong> atau <strong>4111238</strong>).</p>
+            </div>
+            <button id="btnResetFilters" type="button" class="btn-yogya-green px-4 py-2 rounded-xl text-sm font-bold transition">
+              Tampilkan Semua Barang
+            </button>
           </div>`;
         loadMoreWrap.classList.add('hidden');
         return;
@@ -567,39 +940,60 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             ${slice.map((item, idx) => {
               const hasImg = Boolean(item.image_url);
-              const plu = escapeHtml(item.plu);
-              const nama = escapeHtml(item.nama_barang || '-');
-              const kat = escapeHtml(item.kategori || 'Tanpa Kategori');
+              const pluRaw = String(item.plu || '');
+              const pluEsc = escapeHtml(pluRaw);
+              const namaRaw = String(item.nama_barang || '-');
+              const namaEsc = escapeHtml(namaRaw);
+              const katRaw = String(item.kategori || 'Tanpa Kategori');
+              const namaHl = highlightText(namaRaw, tokens);
+              const pluHl = highlightText(pluRaw, tokens);
+              const katHl = highlightText(katRaw, tokens);
+
               return `
                 <article data-idx="${idx}"
-                  class="catalog-card group bg-white rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-md transition overflow-hidden flex flex-col cursor-pointer">
-                  <div class="relative aspect-square bg-slate-100 overflow-hidden flex items-center justify-center">
+                  class="catalog-card group bg-white rounded-2xl border border-slate-200 hover:border-emerald-500 hover:shadow-md transition overflow-hidden flex flex-col cursor-pointer">
+                  <div class="relative aspect-square bg-white border-b border-slate-100 overflow-hidden flex items-center justify-center p-2">
                     ${hasImg
-                      ? `<img src="${escapeHtml(item.image_url)}" alt="${nama}" loading="lazy"
+                      ? `<img src="${escapeHtml(item.image_url)}" alt="${namaEsc}" loading="lazy"
                            onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');"
-                           class="w-full h-full object-contain bg-white group-hover:scale-105 transition duration-300" />
-                         <div class="hidden flex-col items-center justify-center text-slate-300 text-xs">
+                           class="w-full h-full object-contain group-hover:scale-105 transition duration-300" />
+                         <div class="hidden flex-col items-center justify-center text-slate-300 text-xs text-center">
                            <span class="text-3xl mb-1">📦</span><span>Foto gagal dimuat</span>
                          </div>`
-                      : `<div class="flex flex-col items-center justify-center text-slate-300 text-xs">
-                           <span class="text-3xl mb-1">📦</span><span>Belum ada foto</span>
+                      : `<div class="flex flex-col items-center justify-center text-slate-300 text-xs text-center">
+                           <span class="text-4xl mb-1">📦</span><span>Belum ada foto</span>
                          </div>`}
                     ${editMode
-                      ? `<button type="button" data-upload-plu="${plu}"
-                           class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-blue-600/95 text-white text-[11px] font-semibold shadow hover:bg-blue-700">
-                           ${hasImg ? 'Ganti' : '+ Foto'}
+                      ? `<button type="button" data-upload-plu="${pluEsc}"
+                           class="btn-yogya-orange absolute bottom-2 right-2 px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow transition">
+                           ${hasImg ? 'Ganti Foto' : '+ Foto'}
                          </button>`
                       : ''}
                   </div>
-                  <div class="p-3 flex flex-col flex-1">
-                    <span class="text-[10px] font-semibold uppercase tracking-wide text-blue-600 truncate">${kat}</span>
-                    <h3 class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug mt-0.5 line-clamp-2 flex-1">${nama}</h3>
-                    <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
-                      <span class="font-mono text-xs font-bold text-slate-700 truncate">${plu}</span>
-                      <button type="button" data-copy-plu="${plu}"
-                        class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-slate-200">
-                        Salin
-                      </button>
+
+                  <div class="p-3 flex flex-col flex-1 gap-2">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase tracking-wide block truncate" style="color:#007A41;">${katHl}</span>
+                      <h3 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug mt-0.5 line-clamp-2">${namaHl}</h3>
+                    </div>
+
+                    <div class="mt-auto space-y-2">
+                      <div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg border"
+                           style="background-color:#E8F7EF; border-color:#B7E4CB;">
+                        <span class="text-[10px] font-bold uppercase" style="color:#007A41;">PLU</span>
+                        <span class="font-mono text-sm font-extrabold text-slate-900 tracking-tight truncate">${pluHl}</span>
+                      </div>
+
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" data-open-idx="${idx}"
+                          class="btn-yogya-green py-1.5 px-2 rounded-lg text-[11px] font-bold transition text-center">
+                          Barcode
+                        </button>
+                        <button type="button" data-copy-plu="${pluEsc}"
+                          class="btn-yogya-green-soft py-1.5 px-2 rounded-lg border text-[11px] font-bold transition text-center">
+                          Salin
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>`;
@@ -607,37 +1001,54 @@
           </div>`;
       } else {
         catalogContainer.innerHTML = `
-          <div class="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
             ${slice.map((item, idx) => {
               const hasImg = Boolean(item.image_url);
-              const plu = escapeHtml(item.plu);
-              const nama = escapeHtml(item.nama_barang || '-');
-              const kat = escapeHtml(item.kategori || 'Tanpa Kategori');
+              const pluRaw = String(item.plu || '');
+              const pluEsc = escapeHtml(pluRaw);
+              const namaRaw = String(item.nama_barang || '-');
+              const namaEsc = escapeHtml(namaRaw);
+              const katRaw = String(item.kategori || 'Tanpa Kategori');
+              const namaHl = highlightText(namaRaw, tokens);
+              const pluHl = highlightText(pluRaw, tokens);
+              const katHl = highlightText(katRaw, tokens);
+
               return `
                 <article data-idx="${idx}"
-                  class="catalog-card flex items-center gap-3 p-3 hover:bg-blue-50/50 transition cursor-pointer">
-                  <div class="w-14 h-14 shrink-0 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
+                  class="catalog-card bg-white rounded-2xl border border-slate-200 hover:border-emerald-500 hover:shadow-sm transition p-3 flex items-center gap-3 cursor-pointer">
+                  <div class="w-[72px] h-[72px] sm:w-[76px] sm:h-[76px] shrink-0 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center p-1">
                     ${hasImg
-                      ? `<img src="${escapeHtml(item.image_url)}" alt="${nama}" loading="lazy"
+                      ? `<img src="${escapeHtml(item.image_url)}" alt="${namaEsc}" loading="lazy"
                            onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');"
-                           class="w-full h-full object-contain bg-white" />
-                         <span class="hidden text-xl text-slate-300">📦</span>`
-                      : `<span class="text-xl text-slate-300">📦</span>`}
+                           class="w-full h-full object-contain" />
+                         <span class="hidden text-2xl text-slate-300">📦</span>`
+                      : `<span class="text-2xl text-slate-300">📦</span>`}
                   </div>
-                  <div class="min-w-0 flex-1">
-                    <p class="text-[10px] font-semibold uppercase tracking-wide text-blue-600 truncate">${kat}</p>
-                    <h3 class="text-sm font-semibold text-slate-900 truncate">${nama}</h3>
-                    <p class="text-xs font-mono font-bold text-slate-500">PLU: ${plu}</p>
+
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <p class="text-[10px] font-bold uppercase tracking-wide truncate" style="color:#007A41;">${katHl}</p>
+                    <h3 class="text-sm font-bold text-slate-900 leading-snug line-clamp-2">${namaHl}</h3>
+                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono text-xs sm:text-sm font-extrabold text-slate-900"
+                            style="background-color:#E8F7EF; border-color:#B7E4CB;">
+                        <span class="text-[10px] font-sans font-bold uppercase" style="color:#007A41;">PLU</span>
+                        ${pluHl}
+                      </span>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
+
+                  <div class="flex flex-col gap-1.5 shrink-0">
                     ${editMode
-                      ? `<button type="button" data-upload-plu="${plu}"
-                           class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+                      ? `<button type="button" data-upload-plu="${pluEsc}"
+                           class="btn-yogya-orange px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap">
                            ${hasImg ? 'Ganti' : '+ Foto'}
                          </button>`
-                      : ''}
-                    <button type="button" data-copy-plu="${plu}"
-                      class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium hover:bg-slate-200">
+                      : `<button type="button" data-open-idx="${idx}"
+                           class="btn-yogya-green px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap">
+                           Barcode
+                         </button>`}
+                    <button type="button" data-copy-plu="${pluEsc}"
+                      class="btn-yogya-green-soft px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition whitespace-nowrap">
                       Salin
                     </button>
                   </div>
@@ -646,7 +1057,13 @@
           </div>`;
       }
 
-      loadMoreWrap.classList.toggle('hidden', filteredItems.length <= renderLimit);
+      const remaining = filteredItems.length - renderLimit;
+      if (remaining > 0) {
+        btnLoadMore.textContent = `Tampilkan ${Math.min(60, remaining)} Barang Lagi (sisa ${remaining})`;
+        loadMoreWrap.classList.remove('hidden');
+      } else {
+        loadMoreWrap.classList.add('hidden');
+      }
     }
 
     function openModal(idx) {
@@ -683,15 +1100,15 @@
           displayValue: false,
           background: '#ffffff',
           lineColor: '#000000',
-          height: 54,
-          width: 2,
-          margin: 10
+          height: 58,
+          width: 2.1,
+          margin: 12
         });
-      } catch (e) {
+      } catch {
         document.getElementById('modalBarcode').innerHTML = '';
       }
 
-      document.getElementById('modalPhotoActions').classList.toggle('hidden', !editMode);
+      setFlexVisible(modalPhotoActions, editMode);
       document.getElementById('btnModalDeletePhoto').classList.toggle('hidden', !item.image_url);
 
       const wasClosed = detailModal.classList.contains('hidden');
@@ -702,15 +1119,13 @@
         try {
           history.pushState({ modalOpen: true }, '');
           modalHistoryPushed = true;
-        } catch (e) {}
+        } catch {}
       }
     }
 
     function hideModalDom() {
       detailModal.classList.add('hidden');
-      if (pinModal.classList.contains('hidden')) {
-        document.body.classList.remove('overflow-hidden');
-      }
+      if (pinModal.classList.contains('hidden')) document.body.classList.remove('overflow-hidden');
       currentModalIdx = -1;
     }
 
@@ -722,7 +1137,7 @@
       if (shouldPop) history.back();
     }
 
-    // Back button HP menutup popup paling atas terlebih dulu
+    // Back HP menutup popup paling atas lebih dulu
     window.addEventListener('popstate', () => {
       if (!pinModal.classList.contains('hidden')) {
         pinHistoryPushed = false;
@@ -733,7 +1148,7 @@
       }
     });
 
-    async function copyText(text) {
+    async function copyText(text, triggerBtn = null) {
       try {
         await navigator.clipboard.writeText(text);
       } catch {
@@ -744,10 +1159,14 @@
         document.execCommand('copy');
         ta.remove();
       }
+      if (triggerBtn) {
+        const orig = triggerBtn.textContent;
+        triggerBtn.textContent = '✓ Disalin';
+        setTimeout(() => { triggerBtn.textContent = orig; }, 1200);
+      }
       showToast(`PLU ${text} disalin!`);
     }
 
-    // Kompres gambar di browser sebelum upload agar hemat kuota Storage & cepat dibuka
     function compressImageToJpeg(file, maxSide = 800, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -791,12 +1210,11 @@
 
     async function uploadPhotoForPlu(plu, file) {
       if (!editMode) {
-        showToast('Akses terkunci. Masukkan PIN terlebih dahulu.');
+        showToast('Akses terkunci. Masuk Mode Admin dulu.');
         return;
       }
-
-      const overlay = document.getElementById('modalUploadOverlay');
-      if (!detailModal.classList.contains('hidden')) overlay.classList.remove('hidden');
+      resetAdminTimer();
+      if (!detailModal.classList.contains('hidden')) setFlexVisible(modalUploadOverlay, true);
       showToast('Mengompres & mengunggah foto...', 4000);
 
       try {
@@ -805,11 +1223,7 @@
 
         const { error: uploadErr } = await db.storage
           .from(STORAGE_BUCKET)
-          .upload(filename, blob, {
-            contentType: 'image/jpeg',
-            cacheControl: '3600',
-            upsert: true
-          });
+          .upload(filename, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: true });
         if (uploadErr) throw uploadErr;
 
         const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filename);
@@ -824,31 +1238,31 @@
         const target = allItems.find(i => String(i.plu) === String(plu));
         if (target) target.image_url = freshUrl;
 
+        updatePhotoProgress();
         renderCategories();
         applyFilters(false);
 
         if (!detailModal.classList.contains('hidden')) {
           const newIdx = filteredItems.findIndex(i => String(i.plu) === String(plu));
-          if (newIdx >= 0) {
-            openModal(newIdx);
-          } else {
-            closeModal();
-          }
+          if (newIdx >= 0) openModal(newIdx);
+          else closeModal();
         }
         showToast('Foto berhasil disimpan!');
       } catch (err) {
         showToast(`Gagal: ${err.message}`, 4000);
       } finally {
-        overlay.classList.add('hidden');
+        setFlexVisible(modalUploadOverlay, false);
       }
     }
 
     async function deletePhotoForPlu(plu) {
       if (!editMode) {
-        showToast('Akses terkunci. Masukkan PIN terlebih dahulu.');
+        showToast('Akses terkunci. Masuk Mode Admin dulu.');
         return;
       }
       if (!confirm(`Hapus foto untuk PLU ${plu}?`)) return;
+      resetAdminTimer();
+
       try {
         const filename = getStorageFilename(plu);
         await db.storage.from(STORAGE_BUCKET).remove([filename]);
@@ -862,16 +1276,14 @@
         const target = allItems.find(i => String(i.plu) === String(plu));
         if (target) target.image_url = null;
 
+        updatePhotoProgress();
         renderCategories();
         applyFilters(false);
 
         if (!detailModal.classList.contains('hidden')) {
           const newIdx = filteredItems.findIndex(i => String(i.plu) === String(plu));
-          if (newIdx >= 0) {
-            openModal(newIdx);
-          } else {
-            closeModal();
-          }
+          if (newIdx >= 0) openModal(newIdx);
+          else closeModal();
         }
         showToast('Foto dihapus');
       } catch (err) {
@@ -879,15 +1291,46 @@
       }
     }
 
-    // Event Listeners: Pencarian
-    searchInput.addEventListener('input', () => applyFilters(true));
+    // Event Listeners: Pencarian & Urutkan
+    searchInput.addEventListener('input', () => {
+      applyFilters(true);
+      clearTimeout(recentSaveTimer);
+      const q = searchInput.value.trim();
+      if (q.length >= 2) recentSaveTimer = setTimeout(() => saveRecentSearch(q), 1800);
+    });
+
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && searchInput.value.trim().length >= 2) {
+        clearTimeout(recentSaveTimer);
+        saveRecentSearch(searchInput.value.trim());
+        searchInput.blur();
+      }
+    });
+
     btnClearSearch.addEventListener('click', () => {
       searchInput.value = '';
       searchInput.focus();
       applyFilters(true);
     });
 
-    // Event Listeners: Baris Kategori (Panah, Wheel, Drag, Klik)
+    sortSelect.addEventListener('change', () => {
+      sortMode = sortSelect.value;
+      applyFilters(true);
+    });
+
+    recentChips.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-recent]');
+      if (!btn) return;
+      searchInput.value = btn.dataset.recent;
+      applyFilters(true);
+    });
+
+    btnClearRecent.addEventListener('click', () => {
+      lsSet(LS_RECENT_KEY, '[]');
+      renderRecentSearches();
+    });
+
+    // Event Listeners: Baris Kategori
     categoryBar.addEventListener('scroll', updateCatArrows);
     window.addEventListener('resize', updateCatArrows);
     btnCatPrev.addEventListener('click', () => categoryBar.scrollBy({ left: -260, behavior: 'smooth' }));
@@ -916,18 +1359,14 @@
         hasDraggedCat = true;
         categoryBar.classList.add('cat-grabbing');
       }
-      if (hasDraggedCat) {
-        categoryBar.scrollLeft = scrollStartCat - walk;
-      }
+      if (hasDraggedCat) categoryBar.scrollLeft = scrollStartCat - walk;
     });
 
     window.addEventListener('mouseup', () => {
       if (!isDownCat) return;
       isDownCat = false;
       categoryBar.classList.remove('cat-grabbing');
-      if (hasDraggedCat) {
-        setTimeout(() => { hasDraggedCat = false; }, 0);
-      }
+      if (hasDraggedCat) setTimeout(() => { hasDraggedCat = false; }, 0);
     });
 
     categoryBar.addEventListener('click', e => {
@@ -944,30 +1383,33 @@
       applyFilters(true);
     });
 
-    // Event Listeners: Tampilan Grid/List
+    // Event Listeners: Banner Admin
+    btnQuickNoPhoto.addEventListener('click', () => {
+      activeCategory = 'TANPA_FOTO';
+      searchInput.value = '';
+      renderCategories();
+      applyFilters(true);
+    });
+    btnLockAdmin.addEventListener('click', () => lockAdminMode('Mode Admin dikunci'));
+
+    // Event Listeners: Grid / List
     btnGrid.addEventListener('click', () => {
       viewMode = 'grid';
-      btnGrid.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-slate-900 shadow-sm';
-      btnList.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900';
+      lsSet(LS_VIEW_KEY, 'grid');
+      syncViewToggleUI();
       renderCatalog();
     });
-
     btnList.addEventListener('click', () => {
       viewMode = 'list';
-      btnList.className = 'px-2.5 py-1 text-xs font-medium rounded-md bg-white text-slate-900 shadow-sm';
-      btnGrid.className = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900';
+      lsSet(LS_VIEW_KEY, 'list');
+      syncViewToggleUI();
       renderCatalog();
     });
 
-    // Event Listeners: Kelola Foto + Modal PIN
+    // Event Listeners: Admin & Modal PIN
     btnEditMode.addEventListener('click', () => {
-      if (editMode) {
-        editMode = false;
-        syncEditModeUI();
-        showToast('Mode Kelola Foto dikunci');
-      } else {
-        openPinModal();
-      }
+      if (editMode) lockAdminMode('Mode Admin dikunci');
+      else openPinModal();
     });
 
     btnTogglePin.addEventListener('click', () => {
@@ -991,10 +1433,8 @@
       if (entered === EDIT_PIN) {
         pinFailCount = 0;
         pinError.classList.add('hidden');
-        editMode = true;
         closePinModal();
-        syncEditModeUI();
-        showToast('Mode Kelola Foto aktif');
+        unlockAdminMode();
       } else {
         pinFailCount++;
         pinInput.value = '';
@@ -1007,33 +1447,45 @@
           updatePinLockState();
           pinLockInterval = setInterval(updatePinLockState, 500);
         } else {
-          const left = MAX_PIN_ATTEMPTS - pinFailCount;
-          pinError.textContent = `PIN salah! Sisa percobaan: ${left}`;
+          pinError.textContent = `PIN salah! Sisa percobaan: ${MAX_PIN_ATTEMPTS - pinFailCount}`;
           pinError.classList.remove('hidden');
           pinInput.focus();
         }
       }
     });
 
-    // Event Listeners: Kartu Katalog & Upload
+    // Event Listeners: Kartu Katalog
     catalogContainer.addEventListener('click', e => {
+      if (e.target.closest('#btnResetFilters')) {
+        searchInput.value = '';
+        activeCategory = 'SEMUA';
+        renderCategories();
+        applyFilters(true);
+        return;
+      }
+
       const copyBtn = e.target.closest('button[data-copy-plu]');
       if (copyBtn) {
         e.stopPropagation();
-        copyText(copyBtn.dataset.copyPlu);
+        copyText(copyBtn.dataset.copyPlu, copyBtn);
         return;
       }
 
       const uploadBtn = e.target.closest('button[data-upload-plu]');
       if (uploadBtn) {
         e.stopPropagation();
-        if (!editMode) {
-          openPinModal();
-          return;
-        }
+        if (!editMode) { openPinModal(); return; }
+        resetAdminTimer();
         pendingUploadPlu = uploadBtn.dataset.uploadPlu;
         hiddenFileInput.value = '';
         hiddenFileInput.click();
+        return;
+      }
+
+      const openBtn = e.target.closest('button[data-open-idx]');
+      if (openBtn) {
+        e.stopPropagation();
+        openModal(Number(openBtn.dataset.openIdx));
         return;
       }
 
@@ -1051,20 +1503,24 @@
       renderCatalog();
     });
 
+    // Tombol Mengambang Ke Atas
+    window.addEventListener('scroll', () => {
+      setFlexVisible(btnScrollTop, window.scrollY > 400);
+    }, { passive: true });
+    btnScrollTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
     // Event Listeners: Modal Detail Produk
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
     detailModal.addEventListener('click', e => {
       if (e.target === detailModal || e.target === modalBackdrop) closeModal();
     });
-    document.getElementById('btnCopyPlu').addEventListener('click', () => {
+    document.getElementById('btnCopyPlu').addEventListener('click', e => {
       const item = filteredItems[currentModalIdx];
-      if (item) copyText(String(item.plu));
+      if (item) copyText(String(item.plu), e.currentTarget);
     });
     document.getElementById('btnModalUpload').addEventListener('click', () => {
-      if (!editMode) {
-        openPinModal();
-        return;
-      }
+      if (!editMode) { openPinModal(); return; }
+      resetAdminTimer();
       const item = filteredItems[currentModalIdx];
       if (!item) return;
       pendingUploadPlu = item.plu;
@@ -1078,17 +1534,36 @@
     document.getElementById('btnPrevItem').addEventListener('click', () => openModal(currentModalIdx - 1));
     document.getElementById('btnNextItem').addEventListener('click', () => openModal(currentModalIdx + 1));
 
-    // Shortcut Keyboard: "/" fokus search, Esc tutup modal teratas, panah kiri/kanan navigasi
+    // Gesture geser kiri/kanan di HP untuk ganti barang di popup
+    modalSwipeArea.addEventListener('touchstart', e => {
+      if (!e.touches || e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    modalSwipeArea.addEventListener('touchend', e => {
+      if (!e.changedTouches || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 65 && Math.abs(dy) < 55) {
+        if (dx < 0 && currentModalIdx < filteredItems.length - 1) openModal(currentModalIdx + 1);
+        else if (dx > 0 && currentModalIdx > 0) openModal(currentModalIdx - 1);
+      }
+    }, { passive: true });
+
+    // Perpanjang auto-lock Admin saat ada aktivitas
+    ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+      document.addEventListener(evt, () => { if (editMode) resetAdminTimer(); }, { passive: true });
+    });
+
+    // Shortcut Keyboard
     document.addEventListener('keydown', e => {
       const pinOpen = !pinModal.classList.contains('hidden');
       const detailOpen = !detailModal.classList.contains('hidden');
-
       if (e.key === 'Escape') {
         if (pinOpen) closePinModal();
         else if (detailOpen) closeModal();
         return;
       }
-
       if (e.key === '/' && document.activeElement !== searchInput && !pinOpen && !detailOpen) {
         e.preventDefault();
         searchInput.focus();
@@ -1098,6 +1573,7 @@
       }
     });
 
+    syncViewToggleUI();
     loadAllItems();
   </script>
 </body>
