@@ -8,8 +8,6 @@
   <!-- Libraries (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-
-  
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -21,6 +19,8 @@
       --navy-soft: #334155;
       --accent: #f59e0b;
       --accent-soft: #fef3c7;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
       --bg: #f1f5f9;
       --card: #ffffff;
       --border: #e2e8f0;
@@ -129,6 +129,8 @@
       transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.08s;
       white-space: nowrap;
       font-family: inherit;
+      text-decoration: none;
+      line-height: 1.2;
     }
 
     .btn:active:not(:disabled) {
@@ -167,6 +169,24 @@
       background: #047857;
     }
 
+    .btn-blue {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .btn-blue:hover:not(:disabled) {
+      background: var(--blue-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+    }
+
     .btn-outline {
       background: #fff;
       color: var(--text);
@@ -187,17 +207,24 @@
       background: rgba(255, 255, 255, 0.18);
     }
 
-    .btn-link-danger {
-      background: transparent;
-      color: var(--text-muted);
-      padding: 4px 8px;
-      font-size: 12px;
-      font-weight: 600;
+    .btn-admin-locked {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.45);
     }
 
-    .btn-link-danger:hover:not(:disabled) {
-      color: var(--danger);
-      background: var(--danger-bg);
+    .btn-admin-locked:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-admin-open {
+      background: rgba(16, 185, 129, 0.22);
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    .btn-admin-open:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.34);
     }
 
     .btn-sm {
@@ -206,13 +233,19 @@
       border-radius: 8px;
     }
 
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
     /* Main Grid */
     .container {
       max-width: 1480px;
       margin: 0 auto;
       padding: 18px 20px 36px;
       display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(380px, 0.92fr);
+      grid-template-columns: minmax(0, 1.12fr) minmax(370px, 0.88fr);
       gap: 18px;
       align-items: start;
     }
@@ -248,6 +281,13 @@
       flex-wrap: wrap;
     }
 
+    .card-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .card-title-wrap {
       min-width: 0;
     }
@@ -259,6 +299,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       color: var(--text);
     }
 
@@ -282,12 +323,25 @@
       font-weight: 700;
     }
 
+    .lock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
     /* Dropzone */
     .dropzone {
       border: 2px dashed var(--border-strong);
       border-radius: 12px;
       background: #f8fafc;
-      padding: 24px 16px;
+      padding: 22px 16px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
@@ -298,10 +352,20 @@
       background: #eff6ff;
     }
 
+    .dropzone.locked {
+      border-color: #fde68a;
+      background: #fffbeb;
+    }
+
+    .dropzone.locked:hover {
+      border-color: #f59e0b;
+      background: #fef3c7;
+    }
+
     .dropzone-icon {
-      font-size: 32px;
+      font-size: 30px;
       line-height: 1;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       user-select: none;
     }
 
@@ -322,7 +386,26 @@
       display: grid;
       grid-template-columns: 1.1fr 0.9fr 1.35fr auto;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+    }
+
+    .add-lock-note {
+      font-size: 11.5px;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .add-lock-note.show {
+      display: flex;
     }
 
     .settings-row {
@@ -362,6 +445,12 @@
     .input:focus, .select:focus {
       border-color: var(--navy);
       box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .input:disabled, .select:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
     }
 
     .input-upper {
@@ -421,14 +510,14 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow-x: auto;
-      max-height: 460px;
+      max-height: 480px;
       overflow-y: auto;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 620px;
+      min-width: 720px;
     }
 
     thead th {
@@ -449,8 +538,13 @@
       text-align: center;
     }
 
+    thead th.col-photo {
+      width: 62px;
+      text-align: center;
+    }
+
     thead th.col-action {
-      width: 54px;
+      width: 96px;
       text-align: center;
     }
 
@@ -481,8 +575,47 @@
       text-align: center;
     }
 
+    tbody td.col-photo {
+      text-align: center;
+    }
+
     tbody td.col-action {
       text-align: center;
+      white-space: nowrap;
+    }
+
+    .thumb-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      overflow: hidden;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .thumb-btn:hover {
+      border-color: var(--blue);
+      transform: scale(1.04);
+    }
+
+    .thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-placeholder {
+      font-size: 9px;
+      font-weight: 700;
+      color: #94a3b8;
+      line-height: 1.1;
     }
 
     .cell-input {
@@ -498,22 +631,27 @@
       transition: border-color 0.12s, background 0.12s;
     }
 
-    .cell-input:hover {
+    .cell-input:not(:disabled):hover {
       border-color: var(--border-strong);
       background: #fff;
     }
 
-    .cell-input:focus {
+    .cell-input:not(:disabled):focus {
       border-color: var(--navy);
       background: #fff;
       box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .cell-input:disabled {
+      cursor: default;
+      opacity: 0.92;
     }
 
     .cell-plu {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-weight: 600;
       font-size: 12px;
-      min-width: 128px;
+      min-width: 122px;
     }
 
     .cell-kat {
@@ -522,19 +660,25 @@
       color: var(--navy-soft);
       text-transform: uppercase;
       letter-spacing: 0.015em;
-      min-width: 165px;
+      min-width: 155px;
     }
 
     .cell-nama {
-      min-width: 190px;
+      min-width: 185px;
     }
 
-    .btn-del {
+    .action-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-icon {
       border: none;
       background: transparent;
-      color: #94a3b8;
+      color: #64748b;
       cursor: pointer;
-      padding: 5px 7px;
+      padding: 5px 6px;
       border-radius: 6px;
       display: inline-flex;
       align-items: center;
@@ -542,9 +686,20 @@
       transition: color 0.12s, background 0.12s;
     }
 
-    .btn-del:hover {
+    .btn-icon.photo:hover {
+      color: var(--blue);
+      background: var(--info-bg);
+    }
+
+    .btn-icon.del:hover {
       color: var(--danger);
       background: var(--danger-bg);
+    }
+
+    .locked-cell-tag {
+      font-size: 11px;
+      color: #94a3b8;
+      user-select: none;
     }
 
     .table-empty {
@@ -592,14 +747,8 @@
       background: #94a3b8;
     }
 
-    .sync-dot.ok {
-      background: var(--success);
-    }
-
-    .sync-dot.err {
-      background: var(--danger);
-    }
-
+    .sync-dot.ok { background: var(--success); }
+    .sync-dot.err { background: var(--danger); }
     .sync-dot.busy {
       background: var(--accent);
       animation: pulse 1s infinite;
@@ -620,9 +769,7 @@
       display: none;
     }
 
-    .alert.show {
-      display: block;
-    }
+    .alert.show { display: block; }
 
     .alert-error {
       background: var(--danger-bg);
@@ -786,6 +933,111 @@
       font-size: 13px;
     }
 
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(2px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 390px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+    }
+
+    .modal-card.wide {
+      max-width: 480px;
+    }
+
+    .modal-title {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .modal-desc {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .pin-input {
+      width: 100%;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 19px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.3em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      outline: none;
+    }
+
+    .pin-input:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+    }
+
+    .pin-error {
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      margin: 8px 0 0;
+      min-height: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .photo-preview-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 320px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .photo-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #fff;
+    }
+
+    .photo-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -811,41 +1063,22 @@
       transform: translateY(0);
     }
 
-    .toast.err {
-      background: var(--danger);
-    }
-
-    .toast.ok {
-      background: var(--success);
-    }
+    .toast.err { background: var(--danger); }
+    .toast.ok { background: var(--success); }
 
     /* Responsive */
     @media (max-width: 1120px) {
-      .container {
-        grid-template-columns: 1fr;
-      }
-      .right-col {
-        position: static;
-      }
-      .preview-scroll {
-        max-height: none;
-      }
+      .container { grid-template-columns: 1fr; }
+      .right-col { position: static; }
+      .preview-scroll { max-height: none; }
     }
 
     @media (max-width: 680px) {
-      .form-add-row {
-        grid-template-columns: 1fr;
-      }
-      .settings-row {
-        grid-template-columns: 1fr;
-      }
-      .filter-bar {
-        grid-template-columns: 1fr;
-      }
+      .form-add-row { grid-template-columns: 1fr; }
+      .settings-row { grid-template-columns: 1fr; }
+      .filter-bar { grid-template-columns: 1fr; }
       .label-grid.cols-3,
-      .label-grid.cols-4 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+      .label-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     /* Print Styles (Cetak Browser ke A4) */
@@ -854,10 +1087,8 @@
         size: A4 portrait;
         margin: 8mm;
       }
-      body {
-        background: #fff !important;
-      }
-      .topbar, .left-col, .preview-header-block, .toast {
+      body { background: #fff !important; }
+      .topbar, .left-col, .preview-header-block, .toast, .modal-backdrop {
         display: none !important;
       }
       .container {
@@ -914,6 +1145,9 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btnAdminToggle" class="btn btn-admin-locked btn-sm" type="button">
+          &#128274; Mode Admin
+        </button>
         <button id="btnTopTemplate" class="btn btn-ghost-light btn-sm" type="button">
           &#8595; Template Excel
         </button>
@@ -923,12 +1157,9 @@
         <button id="btnTopExcel" class="btn btn-green btn-sm" type="button">
           Export Excel
         </button>
-        <a href="./katalog.html"
-          style="display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:8px;background:#2563eb;color:#ffffff;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;text-decoration:none;border:none;white-space:nowrap;cursor:pointer;transition:background 0.15s;"
-          onmouseover="this.style.background='#1d4ed8'"
-          onmouseout="this.style.background='#2563eb'">
-          📖 Buka E-Katalog
-      </a>
+        <a href="./katalog.html" class="btn btn-blue btn-sm">
+          &#128214; Buka E-Katalog
+        </a>
       </div>
     </div>
   </header>
@@ -941,8 +1172,11 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title-wrap">
-            <h2 class="card-title">1. Upload File Excel ke Supabase</h2>
-            <p class="card-subtitle">Gunakan kolom <strong>Kategori</strong>, <strong>PLU</strong>, dan <strong>Nama Barang</strong> (kategori kosong otomatis jadi <strong>UMUM</strong>).</p>
+            <h2 class="card-title">
+              1. Upload File Excel ke Supabase
+              <span id="uploadLockBadge" class="lock-pill">&#128274; Khusus Admin</span>
+            </h2>
+            <p class="card-subtitle">Gunakan kolom <strong>Kategori</strong>, <strong>PLU</strong>, dan <strong>Nama Barang</strong> (opsional <strong>URL Foto</strong> untuk restore backup; kategori kosong jadi <strong>UMUM</strong>).</p>
           </div>
           <button id="btnDownloadTemplate" class="btn btn-navy btn-sm" type="button">
             &#8595; Template Excel
@@ -951,10 +1185,10 @@
 
         <div id="uploadAlert" class="alert" role="status"></div>
 
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file Excel">
+        <div id="dropzone" class="dropzone locked" tabindex="0" role="button" aria-label="Pilih atau seret file Excel">
           <div class="dropzone-icon">&#128193;</div>
-          <div class="dropzone-title">Klik pilih file atau seret file Excel ke sini</div>
-          <div class="dropzone-hint">Mendukung format .xlsx, .xls, .csv (deduplikasi PLU otomatis)</div>
+          <div id="dropzoneTitle" class="dropzone-title">Buka Mode Admin untuk upload file Excel</div>
+          <div class="dropzone-hint">Mendukung format .xlsx, .xls, .csv (deduplikasi PLU otomatis, foto lama tetap aman)</div>
           <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" hidden />
         </div>
       </div>
@@ -963,7 +1197,10 @@
       <div class="card">
         <div class="card-header" style="margin-bottom: 12px;">
           <div class="card-title-wrap">
-            <h2 class="card-title">2. Tambah Satuan &amp; Pengaturan Label</h2>
+            <h2 class="card-title">
+              2. Tambah Satuan &amp; Pengaturan Label
+              <span id="addLockBadge" class="lock-pill">&#128274; Edit Terkunci</span>
+            </h2>
           </div>
         </div>
 
@@ -975,6 +1212,7 @@
             list="categoryOptions"
             placeholder="Kategori"
             aria-label="Kategori"
+            disabled
           />
           <input
             id="inputPlu"
@@ -983,6 +1221,7 @@
             placeholder="PLU"
             aria-label="PLU"
             required
+            disabled
           />
           <input
             id="inputNama"
@@ -991,9 +1230,15 @@
             placeholder="Nama Barang"
             aria-label="Nama Barang"
             required
+            disabled
           />
-          <button id="btnAdd" class="btn btn-navy" type="submit">+ Simpan</button>
+          <button id="btnAdd" class="btn btn-navy" type="submit" disabled>+ Simpan</button>
         </form>
+
+        <div id="addLockNote" class="add-lock-note show">
+          <span>Tambah satuan, edit tabel, kelola foto &amp; hapus item membutuhkan PIN Admin.</span>
+          <button id="btnUnlockInline" class="btn btn-amber btn-xs" type="button">Masukkan PIN</button>
+        </div>
 
         <datalist id="categoryOptions"></datalist>
 
@@ -1047,7 +1292,11 @@
               <span id="dbCountBadge" class="badge-count">0</span>
             </h2>
           </div>
-          <button id="btnClearDb" class="btn btn-link-danger" type="button">Kosongkan DB</button>
+          <div class="card-header-actions">
+            <button id="btnBackupExcel" class="btn btn-outline btn-sm" type="button" title="Unduh seluruh data PLU + URL Foto ke file Excel untuk cadangan">
+              &#8595; Backup Excel
+            </button>
+          </div>
         </div>
 
         <div id="dbAlert" class="alert" role="alert"></div>
@@ -1070,6 +1319,7 @@
             <thead>
               <tr>
                 <th><input id="chkAll" type="checkbox" title="Pilih semua yang tampil" /></th>
+                <th class="col-photo">Foto</th>
                 <th>Kategori</th>
                 <th>PLU</th>
                 <th>Nama Barang</th>
@@ -1078,14 +1328,14 @@
             </thead>
             <tbody id="tableBody">
               <tr>
-                <td colspan="5" class="table-empty">Memuat data dari Supabase...</td>
+                <td colspan="6" class="table-empty">Memuat data dari Supabase...</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div class="table-footer">
-          <span>Edit langsung di tabel &rarr; tekan Enter / keluar kolom untuk simpan ke Supabase.</span>
+          <span id="tableHint">Mode Lihat aktif — klik thumbnail foto untuk memperbesar.</span>
           <button id="btnSync" class="sync-status" type="button" title="Klik untuk sinkronisasi ulang dari Supabase">
             <span id="syncDot" class="sync-dot busy"></span>
             <span id="syncText">Memuat...</span>
@@ -1128,15 +1378,70 @@
     </aside>
   </main>
 
+  <!-- Hidden file input untuk upload / ganti foto produk -->
+  <input id="photoFileInput" type="file" accept="image/*" hidden />
+
+  <!-- Modal PIN Admin -->
+  <div id="pinModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-card">
+      <h3 id="pinModalTitle" class="modal-title">&#128274; Masukkan PIN Admin</h3>
+      <p class="modal-desc">Diperlukan untuk upload Excel, tambah/edit/hapus data PLU, dan kelola foto produk.</p>
+      <form id="pinForm" autocomplete="off">
+        <input
+          id="pinInput"
+          class="pin-input"
+          type="password"
+          inputmode="numeric"
+          maxlength="12"
+          placeholder="••••••"
+          aria-label="PIN Admin"
+        />
+        <p id="pinError" class="pin-error"></p>
+        <div class="modal-actions">
+          <button id="btnPinCancel" class="btn btn-outline btn-sm" type="button">Batal</button>
+          <button class="btn btn-navy btn-sm" type="submit">Buka Akses</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Preview & Kelola Foto Produk -->
+  <div id="photoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
+    <div class="modal-card wide">
+      <div class="photo-meta" id="photoModalKat">KATEGORI</div>
+      <h3 id="photoModalTitle" class="modal-title">Nama Barang</h3>
+      <div class="photo-meta" style="font-family: ui-monospace, monospace; font-weight: 600;" id="photoModalPlu">PLU</div>
+
+      <div class="photo-preview-box">
+        <img id="photoModalImg" src="" alt="Foto produk" style="display:none;" />
+        <div id="photoModalEmpty" style="color:#94a3b8; font-size:13px;">Belum ada foto produk.</div>
+      </div>
+
+      <div class="modal-actions" style="justify-content: space-between;">
+        <div id="photoModalAdminActions" style="display:none; gap:8px; flex-wrap:wrap;">
+          <button id="btnPhotoUpload" class="btn btn-blue btn-sm" type="button">Upload / Ganti Foto</button>
+          <button id="btnPhotoDelete" class="btn btn-danger btn-sm" type="button">Hapus Foto</button>
+        </div>
+        <button id="btnPhotoClose" class="btn btn-outline btn-sm" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI SUPABASE
+    // 1. KONFIGURASI SUPABASE & KEAMANAN ADMIN
     // =========================================================================
     const SUPABASE_URL = 'https://jttrhpfulgovczsxdwdl.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_4aVWsMXNXT778tbrXgyIZA_DKvz-59f';
     const TABLE_NAME = 'plu_items';
+    const STORAGE_BUCKET = 'plu-images';
+
+    // PIN Admin — samakan / ubah sesuai kebutuhan (sama dengan katalog.html)
+    const ADMIN_PIN = '654321';
+    const SESSION_KEY = 'plu_admin_unlocked';
+    const PAGE_SIZE = 1000;
 
     const DEFAULT_CATEGORIES = [
       'KEBUTUHAN POKOK',
@@ -1152,15 +1457,29 @@
     let allItems = [];
     let selectedIds = new Set();
     let isBusy = false;
+    let isAdmin = sessionStorage.getItem(SESSION_KEY) === '1';
+    let hasImageUrlCol = true;
+    let pendingAdminAction = null;
+    let activePhotoItemId = null;
+    let uploadPhotoItemId = null;
+    let hasPendingRealtime = false;
+    let realtimeTimer = null;
+    let realtimeChannel = null;
 
     const el = {
+      btnAdminToggle: document.getElementById('btnAdminToggle'),
       btnTopTemplate: document.getElementById('btnTopTemplate'),
       btnTopPdf: document.getElementById('btnTopPdf'),
       btnTopExcel: document.getElementById('btnTopExcel'),
       btnDownloadTemplate: document.getElementById('btnDownloadTemplate'),
+      uploadLockBadge: document.getElementById('uploadLockBadge'),
       dropzone: document.getElementById('dropzone'),
+      dropzoneTitle: document.getElementById('dropzoneTitle'),
       fileInput: document.getElementById('fileInput'),
       uploadAlert: document.getElementById('uploadAlert'),
+      addLockBadge: document.getElementById('addLockBadge'),
+      addLockNote: document.getElementById('addLockNote'),
+      btnUnlockInline: document.getElementById('btnUnlockInline'),
       addForm: document.getElementById('addForm'),
       inputKategori: document.getElementById('inputKategori'),
       inputPlu: document.getElementById('inputPlu'),
@@ -1175,12 +1494,13 @@
       chkGroupCat: document.getElementById('chkGroupCat'),
       chkOnlySelected: document.getElementById('chkOnlySelected'),
       dbCountBadge: document.getElementById('dbCountBadge'),
-      btnClearDb: document.getElementById('btnClearDb'),
+      btnBackupExcel: document.getElementById('btnBackupExcel'),
       dbAlert: document.getElementById('dbAlert'),
       searchInput: document.getElementById('searchInput'),
       filterKategori: document.getElementById('filterKategori'),
       chkAll: document.getElementById('chkAll'),
       tableBody: document.getElementById('tableBody'),
+      tableHint: document.getElementById('tableHint'),
       btnSync: document.getElementById('btnSync'),
       syncDot: document.getElementById('syncDot'),
       syncText: document.getElementById('syncText'),
@@ -1189,6 +1509,22 @@
       btnExportPdf: document.getElementById('btnExportPdf'),
       btnExportExcel: document.getElementById('btnExportExcel'),
       btnPrint: document.getElementById('btnPrint'),
+      photoFileInput: document.getElementById('photoFileInput'),
+      pinModal: document.getElementById('pinModal'),
+      pinForm: document.getElementById('pinForm'),
+      pinInput: document.getElementById('pinInput'),
+      pinError: document.getElementById('pinError'),
+      btnPinCancel: document.getElementById('btnPinCancel'),
+      photoModal: document.getElementById('photoModal'),
+      photoModalImg: document.getElementById('photoModalImg'),
+      photoModalEmpty: document.getElementById('photoModalEmpty'),
+      photoModalTitle: document.getElementById('photoModalTitle'),
+      photoModalPlu: document.getElementById('photoModalPlu'),
+      photoModalKat: document.getElementById('photoModalKat'),
+      photoModalAdminActions: document.getElementById('photoModalAdminActions'),
+      btnPhotoUpload: document.getElementById('btnPhotoUpload'),
+      btnPhotoDelete: document.getElementById('btnPhotoDelete'),
+      btnPhotoClose: document.getElementById('btnPhotoClose'),
       toast: document.getElementById('toast')
     };
 
@@ -1224,6 +1560,20 @@
         .replace(/'/g, '&#39;');
     }
 
+    function safeImgUrl(url) {
+      const s = String(url ?? '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    function idKey(val) {
+      return String(val ?? '');
+    }
+
+    function findItemById(id) {
+      const targetKey = idKey(id);
+      return allItems.find((i) => idKey(i.id) === targetKey);
+    }
+
     function normalizeKategori(val) {
       const cleaned = String(val ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
       return cleaned || 'UMUM';
@@ -1255,14 +1605,14 @@
       const msg = err?.message || String(err);
       if (code === '42501') {
         return {
-          title: 'Gagal memuat dari Supabase',
-          detail: `Akses ditolak RLS (42501). Pastikan policy SELECT/INSERT/UPDATE/DELETE di tabel "${TABLE_NAME}" sudah diizinkan.`
+          title: 'Gagal memuat / menyimpan di Supabase',
+          detail: `Akses ditolak RLS (42501). Pastikan policy tabel "${TABLE_NAME}" (dan bucket "${STORAGE_BUCKET}" untuk foto) sudah diizinkan.`
         };
       }
       if (code === '42703') {
         return {
           title: 'Kolom tidak ditemukan di Supabase (42703)',
-          detail: `Pastikan tabel "${TABLE_NAME}" memiliki kolom id, kategori, plu, dan nama_barang. Detail: ${msg}`
+          detail: `Pastikan tabel "${TABLE_NAME}" memiliki kolom id, kategori, plu, nama_barang, dan image_url. Detail: ${msg}`
         };
       }
       return {
@@ -1305,7 +1655,7 @@
     function getExportItems() {
       const filtered = getFilteredItems();
       const base = el.chkOnlySelected.checked
-        ? filtered.filter((item) => selectedIds.has(item.id))
+        ? filtered.filter((item) => selectedIds.has(idKey(item.id)))
         : filtered;
 
       const sorted = [...base];
@@ -1362,8 +1712,7 @@
           lineColor: '#000000'
         });
         return { canvas, format, fallback, ok: true };
-      } catch (e) {
-        // Fallback terakhir ke CODE128 bila nilai tetap ditolak JsBarcode
+      } catch {
         try {
           JsBarcode(canvas, String(plu), {
             format: 'CODE128',
@@ -1377,7 +1726,7 @@
             lineColor: '#000000'
           });
           return { canvas, format: 'CODE128', fallback: true, ok: true };
-        } catch (err2) {
+        } catch {
           return { canvas: null, format, fallback: true, ok: false };
         }
       }
@@ -1394,46 +1743,184 @@
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
+    function isEditingTableInput() {
+      const active = document.activeElement;
+      return Boolean(active && el.tableBody.contains(active) && active.classList.contains('cell-input'));
+    }
+
     // =========================================================================
-    // 4. OPERASI SUPABASE (CRUD)
+    // 4. MODE ADMIN (PROTEKSI PIN)
     // =========================================================================
-    async function loadFromSupabase() {
-      setSyncState('busy', 'Sinkronisasi...');
-      try {
+    function syncAdminUI() {
+      if (isAdmin) {
+        el.btnAdminToggle.className = 'btn btn-admin-open btn-sm';
+        el.btnAdminToggle.innerHTML = '&#128275; Admin Aktif (Kunci)';
+        el.uploadLockBadge.style.display = 'none';
+        el.addLockBadge.style.display = 'none';
+        el.addLockNote.classList.remove('show');
+        el.dropzone.classList.remove('locked');
+        el.dropzoneTitle.textContent = 'Klik pilih file atau seret file Excel ke sini';
+        el.inputKategori.disabled = false;
+        el.inputPlu.disabled = false;
+        el.inputNama.disabled = false;
+        el.btnAdd.disabled = false;
+        el.tableHint.textContent = 'Mode Admin aktif — edit langsung di tabel → Enter / keluar kolom untuk simpan ke Supabase.';
+      } else {
+        el.btnAdminToggle.className = 'btn btn-admin-locked btn-sm';
+        el.btnAdminToggle.innerHTML = '&#128274; Mode Admin';
+        el.uploadLockBadge.style.display = 'inline-flex';
+        el.addLockBadge.style.display = 'inline-flex';
+        el.addLockNote.classList.add('show');
+        el.dropzone.classList.add('locked');
+        el.dropzoneTitle.textContent = 'Buka Mode Admin untuk upload file Excel';
+        el.inputKategori.disabled = true;
+        el.inputPlu.disabled = true;
+        el.inputNama.disabled = true;
+        el.btnAdd.disabled = true;
+        el.tableHint.textContent = 'Mode Lihat aktif — klik thumbnail foto untuk memperbesar, Backup & Export tetap bebas dipakai.';
+      }
+
+      if (el.photoModal.classList.contains('show')) {
+        el.photoModalAdminActions.style.display = isAdmin ? 'flex' : 'none';
+      }
+      renderTable();
+    }
+
+    function openPinModal(afterUnlock = null) {
+      pendingAdminAction = afterUnlock;
+      el.pinInput.value = '';
+      el.pinError.textContent = '';
+      el.pinModal.classList.add('show');
+      setTimeout(() => el.pinInput.focus(), 50);
+    }
+
+    function closePinModal() {
+      pendingAdminAction = null;
+      el.pinModal.classList.remove('show');
+    }
+
+    function requireAdmin(action) {
+      if (isAdmin) {
+        if (typeof action === 'function') action();
+        return true;
+      }
+      openPinModal(action);
+      return false;
+    }
+
+    function toggleAdminMode() {
+      if (isAdmin) {
+        isAdmin = false;
+        sessionStorage.removeItem(SESSION_KEY);
+        syncAdminUI();
+        showToast('Mode Admin dikunci kembali.', 'info');
+      } else {
+        openPinModal(null);
+      }
+    }
+
+    // =========================================================================
+    // 5. OPERASI SUPABASE (CRUD, PAGINATION, REALTIME)
+    // =========================================================================
+    async function fetchAllRows(columns) {
+      const results = [];
+      let from = 0;
+      while (true) {
         const { data, error } = await sb
           .from(TABLE_NAME)
-          .select('id, kategori, plu, nama_barang, created_at, updated_at')
+          .select(columns)
           .order('kategori', { ascending: true })
-          .order('nama_barang', { ascending: true });
+          .order('nama_barang', { ascending: true })
+          .range(from, from + PAGE_SIZE - 1);
 
         if (error) throw error;
+        const batch = data || [];
+        results.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+      }
+      return results;
+    }
 
-        allItems = (data || []).map((row) => ({
+    function getSelectColumns() {
+      return hasImageUrlCol
+        ? 'id, kategori, plu, nama_barang, image_url, created_at, updated_at'
+        : 'id, kategori, plu, nama_barang, created_at, updated_at';
+    }
+
+    async function loadFromSupabase(silent = false) {
+      if (!silent) setSyncState('busy', 'Sinkronisasi...');
+      try {
+        let data;
+        try {
+          data = await fetchAllRows(getSelectColumns());
+        } catch (firstErr) {
+          if (firstErr?.code === '42703' && String(firstErr?.message || '').includes('image_url')) {
+            hasImageUrlCol = false;
+            data = await fetchAllRows(getSelectColumns());
+            showToast('Kolom image_url belum ada di plu_items — fitur foto dinonaktifkan sementara.', 'err');
+          } else {
+            throw firstErr;
+          }
+        }
+
+        allItems = data.map((row) => ({
           ...row,
           kategori: normalizeKategori(row.kategori),
           plu: normalizePlu(row.plu),
-          nama_barang: normalizeNama(row.nama_barang)
+          nama_barang: normalizeNama(row.nama_barang),
+          image_url: safeImgUrl(row.image_url) || null
         }));
 
-        // Bersihkan selectedIds yang sudah tidak ada
-        const validIds = new Set(allItems.map((i) => i.id));
-        selectedIds = new Set(Array.from(selectedIds).filter((id) => validIds.has(id)));
+        const validIds = new Set(allItems.map((i) => idKey(i.id)));
+        selectedIds = new Set(Array.from(selectedIds).filter((k) => validIds.has(k)));
 
         hideAlert(el.dbAlert);
         setSyncState('ok', `Sync ${formatClock()}`);
+        hasPendingRealtime = false;
         refreshUI();
+
+        if (el.photoModal.classList.contains('show') && activePhotoItemId !== null) {
+          const refreshed = findItemById(activePhotoItemId);
+          if (refreshed) populatePhotoModal(refreshed);
+          else closePhotoModal();
+        }
       } catch (err) {
         console.error(err);
         const f = formatSupabaseError(err);
         showAlert(el.dbAlert, 'error', f.title, f.detail);
         setSyncState('err', 'Gagal sync');
-        el.tableBody.innerHTML = '<tr><td colspan="5" class="table-empty">Data gagal dimuat. Cek pesan error di atas.</td></tr>';
-        renderPreview();
+        if (!silent) {
+          el.tableBody.innerHTML = '<tr><td colspan="6" class="table-empty">Data gagal dimuat. Cek pesan error di atas.</td></tr>';
+          renderPreview();
+        }
+      }
+    }
+
+    function setupRealtime() {
+      if (realtimeChannel) return;
+      try {
+        realtimeChannel = sb
+          .channel('plu-items-admin-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: TABLE_NAME }, () => {
+            clearTimeout(realtimeTimer);
+            realtimeTimer = setTimeout(() => {
+              if (isBusy || isEditingTableInput()) {
+                hasPendingRealtime = true;
+                return;
+              }
+              loadFromSupabase(true);
+            }, 450);
+          })
+          .subscribe();
+      } catch (err) {
+        console.warn('Realtime tidak aktif:', err);
       }
     }
 
     async function addSingleItem(e) {
       e.preventDefault();
+      if (!requireAdmin(() => {})) return;
       if (isBusy) return;
 
       const kategori = normalizeKategori(el.inputKategori.value);
@@ -1451,6 +1938,7 @@
       setSyncState('busy', 'Menyimpan...');
 
       try {
+        const selectCols = getSelectColumns();
         const existing = allItems.find((item) => item.plu === plu);
         if (existing) {
           const { data, error } = await sb
@@ -1461,26 +1949,39 @@
               updated_at: new Date().toISOString()
             })
             .eq('id', existing.id)
-            .select('id, kategori, plu, nama_barang, created_at, updated_at')
+            .select(selectCols)
             .single();
 
           if (error) throw error;
-          const idx = allItems.findIndex((i) => i.id === existing.id);
-          if (idx >= 0) allItems[idx] = { ...data, kategori: normalizeKategori(data.kategori) };
+          const idx = allItems.findIndex((i) => idKey(i.id) === idKey(existing.id));
+          if (idx >= 0) {
+            allItems[idx] = {
+              ...data,
+              kategori: normalizeKategori(data.kategori),
+              plu: normalizePlu(data.plu),
+              nama_barang: normalizeNama(data.nama_barang),
+              image_url: safeImgUrl(data.image_url) || null
+            };
+          }
           showToast(`PLU ${plu} diperbarui (${kategori}).`, 'ok');
         } else {
           const { data, error } = await sb
             .from(TABLE_NAME)
             .insert({ kategori, plu, nama_barang })
-            .select('id, kategori, plu, nama_barang, created_at, updated_at')
+            .select(selectCols)
             .single();
 
           if (error) throw error;
-          allItems.push({ ...data, kategori: normalizeKategori(data.kategori) });
+          allItems.push({
+            ...data,
+            kategori: normalizeKategori(data.kategori),
+            plu: normalizePlu(data.plu),
+            nama_barang: normalizeNama(data.nama_barang),
+            image_url: safeImgUrl(data.image_url) || null
+          });
           showToast(`PLU ${plu} ditambahkan ke ${kategori}.`, 'ok');
         }
 
-        // Kosongkan PLU & Nama; pertahankan kategori terakhir agar input massal cepat
         el.inputKategori.value = kategori;
         el.inputPlu.value = '';
         el.inputNama.value = '';
@@ -1497,13 +1998,14 @@
         showToast(f.title, 'err');
       } finally {
         isBusy = false;
-        el.btnAdd.disabled = false;
+        el.btnAdd.disabled = !isAdmin;
         el.btnAdd.textContent = '+ Simpan';
       }
     }
 
     async function updateItemField(id, field, rawValue, inputEl) {
-      const idx = allItems.findIndex((i) => i.id === id);
+      if (!isAdmin) return;
+      const idx = allItems.findIndex((i) => idKey(i.id) === idKey(id));
       if (idx === -1) return;
 
       const current = allItems[idx];
@@ -1519,7 +2021,10 @@
       }
 
       inputEl.value = nextVal;
-      if (nextVal === current[field]) return;
+      if (nextVal === current[field]) {
+        if (hasPendingRealtime) loadFromSupabase(true);
+        return;
+      }
 
       setSyncState('busy', 'Menyimpan edit...');
       try {
@@ -1527,7 +2032,7 @@
         const { error } = await sb
           .from(TABLE_NAME)
           .update(payload)
-          .eq('id', id);
+          .eq('id', current.id);
 
         if (error) throw error;
 
@@ -1544,20 +2049,30 @@
         showAlert(el.dbAlert, 'error', f.title, f.detail);
         setSyncState('err', 'Gagal edit');
         showToast('Gagal menyimpan perubahan.', 'err');
+      } finally {
+        if (hasPendingRealtime) loadFromSupabase(true);
       }
     }
 
     async function deleteItem(id) {
-      const target = allItems.find((i) => i.id === id);
+      if (!requireAdmin(() => deleteItem(id))) return;
+      const target = findItemById(id);
       if (!target) return;
-      if (!confirm(`Hapus "${target.nama_barang}" (PLU: ${target.plu})?`)) return;
+      if (!confirm(`Hapus "${target.nama_barang}" (PLU: ${target.plu})?\nFoto produk terkait (jika ada) juga akan dihapus dari Storage.`)) return;
 
+      isBusy = true;
       setSyncState('busy', 'Menghapus...');
       try {
-        const { error } = await sb.from(TABLE_NAME).delete().eq('id', id);
+        const { error } = await sb.from(TABLE_NAME).delete().eq('id', target.id);
         if (error) throw error;
-        allItems = allItems.filter((i) => i.id !== id);
-        selectedIds.delete(id);
+
+        if (target.image_url) {
+          await removeStorageFileByUrl(target.image_url);
+        }
+
+        const key = idKey(target.id);
+        allItems = allItems.filter((i) => idKey(i.id) !== key);
+        selectedIds.delete(key);
         setSyncState('ok', `Sync ${formatClock()}`);
         refreshUI();
         showToast(`PLU ${target.plu} dihapus.`, 'ok');
@@ -1567,38 +2082,212 @@
         showAlert(el.dbAlert, 'error', f.title, f.detail);
         setSyncState('err', 'Gagal hapus');
         showToast('Gagal menghapus data.', 'err');
-      }
-    }
-
-    async function clearDatabase() {
-      if (allItems.length === 0) {
-        showToast('Database sudah kosong.', 'info');
-        return;
-      }
-      if (!confirm(`Yakin ingin menghapus SEMUA ${allItems.length} data PLU dari Supabase? Tindakan ini tidak bisa dibatalkan.`)) {
-        return;
-      }
-
-      setSyncState('busy', 'Mengosongkan DB...');
-      try {
-        const { error } = await sb.from(TABLE_NAME).delete().not('id', 'is', null);
-        if (error) throw error;
-        allItems = [];
-        selectedIds.clear();
-        setSyncState('ok', `Sync ${formatClock()}`);
-        refreshUI();
-        showToast('Seluruh data PLU berhasil dikosongkan.', 'ok');
-      } catch (err) {
-        console.error(err);
-        const f = formatSupabaseError(err);
-        showAlert(el.dbAlert, 'error', f.title, f.detail);
-        setSyncState('err', 'Gagal kosongkan');
-        showToast('Gagal mengosongkan DB.', 'err');
+      } finally {
+        isBusy = false;
       }
     }
 
     // =========================================================================
-    // 5. RENDER UI (KATEGORI DROPDOWN, TABEL, PRATINJAU A4)
+    // 6. KELOLA FOTO PRODUK (KOMPRESI OTOMATIS + SUPABASE STORAGE)
+    // =========================================================================
+    function extractStoragePath(publicUrl) {
+      const url = String(publicUrl || '');
+      const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+      const idx = url.indexOf(marker);
+      if (idx === -1) return null;
+      return decodeURIComponent(url.slice(idx + marker.length).split('?')[0]);
+    }
+
+    async function removeStorageFileByUrl(publicUrl) {
+      const path = extractStoragePath(publicUrl);
+      if (!path) return;
+      try {
+        await sb.storage.from(STORAGE_BUCKET).remove([path]);
+      } catch (err) {
+        console.warn('Gagal hapus file lama di Storage:', err);
+      }
+    }
+
+    function compressImageToJpeg(file, maxDim = 800, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height / width) * maxDim);
+              width = maxDim;
+            } else {
+              width = Math.round((width / height) * maxDim);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob(
+            (blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error('Kompresi gambar gagal.'));
+            },
+            'image/jpeg',
+            quality
+          );
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('File bukan gambar yang valid.'));
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    function populatePhotoModal(item) {
+      el.photoModalKat.textContent = normalizeKategori(item.kategori);
+      el.photoModalTitle.textContent = item.nama_barang;
+      el.photoModalPlu.textContent = `PLU: ${item.plu}`;
+      const imgUrl = safeImgUrl(item.image_url);
+      if (imgUrl) {
+        el.photoModalImg.src = imgUrl;
+        el.photoModalImg.style.display = 'block';
+        el.photoModalEmpty.style.display = 'none';
+        el.btnPhotoDelete.style.display = 'inline-flex';
+      } else {
+        el.photoModalImg.src = '';
+        el.photoModalImg.style.display = 'none';
+        el.photoModalEmpty.style.display = 'block';
+        el.btnPhotoDelete.style.display = 'none';
+      }
+      el.photoModalAdminActions.style.display = isAdmin ? 'flex' : 'none';
+    }
+
+    function openPhotoModal(id) {
+      const item = findItemById(id);
+      if (!item) return;
+      activePhotoItemId = idKey(item.id);
+      populatePhotoModal(item);
+      el.photoModal.classList.add('show');
+    }
+
+    function closePhotoModal() {
+      activePhotoItemId = null;
+      el.photoModal.classList.remove('show');
+    }
+
+    function triggerPhotoUpload(id) {
+      if (!hasImageUrlCol) {
+        showToast('Kolom image_url belum tersedia di tabel plu_items.', 'err');
+        return;
+      }
+      if (!requireAdmin(() => triggerPhotoUpload(id))) return;
+      uploadPhotoItemId = idKey(id);
+      el.photoFileInput.value = '';
+      el.photoFileInput.click();
+    }
+
+    async function handlePhotoSelected(file) {
+      if (!file || !uploadPhotoItemId) return;
+      const target = findItemById(uploadPhotoItemId);
+      uploadPhotoItemId = null;
+      if (!target) return;
+
+      const oldUrl = target.image_url;
+      let uploadedPath = null;
+
+      isBusy = true;
+      setSyncState('busy', 'Mengunggah foto...');
+      showToast('Mengompresi & mengunggah foto...', 'info');
+
+      try {
+        const blob = await compressImageToJpeg(file, 800, 0.78);
+        const safePlu = String(target.plu).replace(/[^a-zA-Z0-9_-]/g, '_');
+        uploadedPath = `${safePlu}_${Date.now()}.jpg`;
+
+        const { error: upErr } = await sb.storage
+          .from(STORAGE_BUCKET)
+          .upload(uploadedPath, blob, { contentType: 'image/jpeg', upsert: true });
+        if (upErr) throw upErr;
+
+        const { data: pubData } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(uploadedPath);
+        const publicUrl = pubData.publicUrl;
+
+        const { error: dbErr } = await sb
+          .from(TABLE_NAME)
+          .update({ image_url: publicUrl, updated_at: new Date().toISOString() })
+          .eq('id', target.id);
+
+        if (dbErr) {
+          // Bersihkan file baru bila gagal update database
+          await sb.storage.from(STORAGE_BUCKET).remove([uploadedPath]);
+          throw dbErr;
+        }
+
+        if (oldUrl && oldUrl !== publicUrl) {
+          await removeStorageFileByUrl(oldUrl);
+        }
+
+        target.image_url = publicUrl;
+        setSyncState('ok', `Sync ${formatClock()}`);
+        renderTable();
+        if (el.photoModal.classList.contains('show') && activePhotoItemId === idKey(target.id)) {
+          populatePhotoModal(target);
+        }
+        showToast(`Foto berhasil diunggah (${Math.max(1, Math.round(blob.size / 1024))} KB).`, 'ok');
+      } catch (err) {
+        console.error(err);
+        const f = formatSupabaseError(err);
+        showAlert(el.dbAlert, 'error', 'Gagal upload foto', f.detail);
+        setSyncState('err', 'Gagal upload foto');
+        showToast('Gagal mengunggah foto.', 'err');
+      } finally {
+        isBusy = false;
+        el.photoFileInput.value = '';
+      }
+    }
+
+    async function deletePhoto(id) {
+      if (!requireAdmin(() => deletePhoto(id))) return;
+      const target = findItemById(id);
+      if (!target || !target.image_url) return;
+      if (!confirm(`Hapus foto untuk "${target.nama_barang}" (PLU: ${target.plu})?`)) return;
+
+      const oldUrl = target.image_url;
+      isBusy = true;
+      setSyncState('busy', 'Menghapus foto...');
+      try {
+        const { error } = await sb
+          .from(TABLE_NAME)
+          .update({ image_url: null, updated_at: new Date().toISOString() })
+          .eq('id', target.id);
+        if (error) throw error;
+
+        await removeStorageFileByUrl(oldUrl);
+        target.image_url = null;
+        setSyncState('ok', `Sync ${formatClock()}`);
+        renderTable();
+        if (el.photoModal.classList.contains('show') && activePhotoItemId === idKey(target.id)) {
+          populatePhotoModal(target);
+        }
+        showToast('Foto produk berhasil dihapus.', 'ok');
+      } catch (err) {
+        console.error(err);
+        const f = formatSupabaseError(err);
+        showAlert(el.dbAlert, 'error', 'Gagal hapus foto', f.detail);
+        setSyncState('err', 'Gagal hapus foto');
+        showToast('Gagal menghapus foto.', 'err');
+      } finally {
+        isBusy = false;
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDER UI (KATEGORI DROPDOWN, TABEL, PRATINJAU A4)
     // =========================================================================
     function updateCategoryDropdowns() {
       const allCats = getUniqueCategories();
@@ -1626,21 +2315,33 @@
       if (rows.length === 0) {
         el.tableBody.innerHTML =
           allItems.length === 0
-            ? '<tr><td colspan="5" class="table-empty">Belum ada data PLU. Upload file Excel atau tambah satuan di atas.</td></tr>'
-            : '<tr><td colspan="5" class="table-empty">Tidak ada data yang cocok dengan pencarian / filter kategori.</td></tr>';
+            ? '<tr><td colspan="6" class="table-empty">Belum ada data PLU. Buka Mode Admin untuk upload Excel atau tambah satuan.</td></tr>'
+            : '<tr><td colspan="6" class="table-empty">Tidak ada data yang cocok dengan pencarian / filter kategori.</td></tr>';
         el.chkAll.checked = false;
         el.chkAll.indeterminate = false;
         return;
       }
 
+      const disAttr = isAdmin ? '' : 'disabled';
+
       const html = rows
         .map((item) => {
-          const checked = selectedIds.has(item.id) ? 'checked' : '';
-          const rowClass = selectedIds.has(item.id) ? 'row-selected' : '';
+          const key = idKey(item.id);
+          const checked = selectedIds.has(key) ? 'checked' : '';
+          const rowClass = selectedIds.has(key) ? 'row-selected' : '';
+          const imgUrl = safeImgUrl(item.image_url);
           return `
-            <tr data-id="${escapeHtml(item.id)}" class="${rowClass}">
+            <tr data-id="${escapeHtml(key)}" class="${rowClass}">
               <td>
                 <input class="row-chk" type="checkbox" ${checked} aria-label="Pilih ${escapeHtml(item.plu)}" />
+              </td>
+              <td class="col-photo">
+                <button class="thumb-btn" type="button" title="${imgUrl ? 'Lihat foto produk' : 'Belum ada foto (klik untuk lihat/upload)'}">
+                  ${imgUrl
+                    ? `<img src="${escapeHtml(imgUrl)}" alt="Foto ${escapeHtml(item.nama_barang)}" loading="lazy" />`
+                    : `<span class="thumb-placeholder">NO<br/>FOTO</span>`
+                  }
+                </button>
               </td>
               <td>
                 <input
@@ -1649,6 +2350,7 @@
                   list="categoryOptions"
                   data-field="kategori"
                   value="${escapeHtml(item.kategori)}"
+                  ${disAttr}
                 />
               </td>
               <td>
@@ -1657,6 +2359,7 @@
                   type="text"
                   data-field="plu"
                   value="${escapeHtml(item.plu)}"
+                  ${disAttr}
                 />
               </td>
               <td>
@@ -1665,18 +2368,30 @@
                   type="text"
                   data-field="nama_barang"
                   value="${escapeHtml(item.nama_barang)}"
+                  ${disAttr}
                 />
               </td>
               <td class="col-action">
-                <button class="btn-del" type="button" title="Hapus ${escapeHtml(item.plu)}" aria-label="Hapus">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                    <path d="M10 11v6"></path>
-                    <path d="M14 11v6"></path>
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-                  </svg>
-                </button>
+                ${isAdmin ? `
+                  <div class="action-group">
+                    <button class="btn-icon photo btn-row-photo" type="button" title="Upload / ganti foto ${escapeHtml(item.plu)}" aria-label="Foto">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="10.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 19"></polyline>
+                      </svg>
+                    </button>
+                    <button class="btn-icon del btn-del" type="button" title="Hapus ${escapeHtml(item.plu)}" aria-label="Hapus">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                        <path d="M10 11v6"></path>
+                        <path d="M14 11v6"></path>
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                      </svg>
+                    </button>
+                  </div>
+                ` : `<span class="locked-cell-tag" title="Buka Mode Admin untuk mengedit">&#128274;</span>`}
               </td>
             </tr>`;
         })
@@ -1684,8 +2399,7 @@
 
       el.tableBody.innerHTML = html;
 
-      // Sinkron status checkbox header
-      const selectedShown = rows.filter((r) => selectedIds.has(r.id)).length;
+      const selectedShown = rows.filter((r) => selectedIds.has(idKey(r.id))).length;
       el.chkAll.checked = selectedShown > 0 && selectedShown === rows.length;
       el.chkAll.indeterminate = selectedShown > 0 && selectedShown < rows.length;
     }
@@ -1760,7 +2474,6 @@
 
       el.previewScroll.innerHTML = `<div class="a4-sheet">${sheetInner}</div>`;
 
-      // Gambar barcode SVG
       const svgs = el.previewScroll.querySelectorAll('svg[data-plu]');
       svgs.forEach((svg) => {
         const plu = svg.getAttribute('data-plu') || '';
@@ -1807,8 +2520,22 @@
     }
 
     // =========================================================================
-    // 6. DOWNLOAD TEMPLATE EXCEL (DENGAN KOLOM KATEGORI)
+    // 8. TEMPLATE EXCEL & BACKUP DATA EXCEL (PENGGANTI "KOSONGKAN DB")
     // =========================================================================
+    function buildExcelDropdownList() {
+      const safe = [];
+      let len = 0;
+      for (const c of getUniqueCategories()) {
+        const clean = String(c).replace(/[",]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!clean) continue;
+        const nextLen = len === 0 ? clean.length : len + 1 + clean.length;
+        if (nextLen > 240) break;
+        safe.push(clean);
+        len = nextLen;
+      }
+      return safe.join(',');
+    }
+
     async function downloadTemplateExcel() {
       try {
         const wb = new ExcelJS.Workbook();
@@ -1825,7 +2552,6 @@
           { header: 'Nama Barang', key: 'nama_barang', width: 38 }
         ];
 
-        // Styling header
         const headerRow = ws.getRow(1);
         headerRow.height = 24;
         headerRow.eachCell((cell) => {
@@ -1867,26 +2593,26 @@
           });
         });
 
-        // Dropdown kategori + format teks PLU pada baris 2..500
-        const catOptions = getUniqueCategories().join(',');
+        const catOptions = buildExcelDropdownList();
         for (let r = 2; r <= 500; r++) {
           ws.getCell(`B${r}`).numFmt = '@';
-          ws.getCell(`A${r}`).dataValidation = {
-            type: 'list',
-            allowBlank: true,
-            showErrorMessage: false,
-            formulae: [`"${catOptions.slice(0, 250)}"`]
-          };
+          if (catOptions) {
+            ws.getCell(`A${r}`).dataValidation = {
+              type: 'list',
+              allowBlank: true,
+              showErrorMessage: false,
+              formulae: [`"${catOptions}"`]
+            };
+          }
         }
 
         ws.autoFilter = 'A1:C1';
 
-        // Sheet panduan
         const guide = wb.addWorksheet('Panduan');
         guide.columns = [
           { header: 'Kolom', width: 18 },
           { header: 'Wajib', width: 10 },
-          { header: 'Keterangan', width: 56 }
+          { header: 'Keterangan', width: 60 }
         ];
         guide.getRow(1).eachCell((cell) => {
           cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -1894,7 +2620,8 @@
         });
         guide.addRow(['Kategori', 'Opsional', 'Otomatis diubah ke HURUF KAPITAL. Jika kosong otomatis diisi UMUM. Bisa pilih dropdown atau ketik kategori baru.']);
         guide.addRow(['PLU', 'Wajib', 'Format teks agar angka panjang / nol di depan tidak berubah menjadi notasi ilmiah (8.99E+11).']);
-        guide.addRow(['Nama Barang', 'Wajib', 'Nama produk yang tampil di bawah/atas barcode pada PDF A4 dan Excel Export.']);
+        guide.addRow(['Nama Barang', 'Wajib', 'Nama produk yang tampil di barcode pada PDF A4, Excel Export, dan E-Katalog.']);
+        guide.addRow(['URL Foto', 'Opsional', 'Hanya dipakai bila ingin memulihkan (restore) dari file Backup Excel. Jika kosong, foto lama di database tetap dipertahankan.']);
 
         const buffer = await wb.xlsx.writeBuffer();
         const blob = new Blob([buffer], {
@@ -1908,8 +2635,91 @@
       }
     }
 
+    async function backupDataExcel() {
+      if (!allItems.length) {
+        showToast('Belum ada data PLU untuk dibackup.', 'err');
+        return;
+      }
+
+      try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Generator Barcode PLU Ritel';
+        wb.created = new Date();
+
+        const ws = wb.addWorksheet('Backup Data PLU', {
+          views: [{ state: 'frozen', ySplit: 1 }]
+        });
+
+        ws.columns = [
+          { header: 'Kategori', key: 'kategori', width: 28 },
+          { header: 'PLU', key: 'plu', width: 20, style: { numFmt: '@' } },
+          { header: 'Nama Barang', key: 'nama_barang', width: 40 },
+          { header: 'URL Foto', key: 'image_url', width: 52 }
+        ];
+
+        const headerRow = ws.getRow(1);
+        headerRow.height = 24;
+        headerRow.eachCell((cell) => {
+          cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FF0F172A' } },
+            left: { style: 'thin', color: { argb: 'FF334155' } },
+            bottom: { style: 'thin', color: { argb: 'FF0F172A' } },
+            right: { style: 'thin', color: { argb: 'FF334155' } }
+          };
+        });
+
+        const sorted = [...allItems].sort((a, b) => {
+          const ka = normalizeKategori(a.kategori);
+          const kb = normalizeKategori(b.kategori);
+          if (ka !== kb) return ka.localeCompare(kb, 'id');
+          return String(a.nama_barang || '').localeCompare(String(b.nama_barang || ''), 'id');
+        });
+
+        sorted.forEach((item, idx) => {
+          const row = ws.addRow({
+            kategori: normalizeKategori(item.kategori),
+            plu: normalizePlu(item.plu),
+            nama_barang: normalizeNama(item.nama_barang),
+            image_url: item.image_url || ''
+          });
+          row.height = 19;
+          const bg = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+          row.eachCell((cell, colNum) => {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+              left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+              bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+              right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+            };
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: colNum === 2 ? 'center' : 'left'
+            };
+            if (colNum === 2) cell.numFmt = '@';
+          });
+        });
+
+        ws.autoFilter = 'A1:D1';
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const fileDate = new Date().toISOString().slice(0, 10);
+        downloadBlob(blob, `Backup_PLU_Ritel_${fileDate}.xlsx`);
+        showToast(`Backup Excel berhasil (${sorted.length} data).`, 'ok');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membuat backup Excel.', 'err');
+      }
+    }
+
     // =========================================================================
-    // 7. IMPORT EXCEL / CSV KE SUPABASE
+    // 9. IMPORT EXCEL / CSV KE SUPABASE
     // =========================================================================
     function matchHeaderKey(rawHeader) {
       const h = String(rawHeader || '')
@@ -1918,12 +2728,19 @@
       if (['kategori', 'category', 'kat', 'divisi', 'group', 'grup', 'kelompok'].includes(h)) return 'kategori';
       if (['plu', 'kodeplu', 'kode', 'barcode', 'ean', 'kodebarang'].includes(h)) return 'plu';
       if (['namabarang', 'nama', 'namaproduk', 'produk', 'deskripsi', 'item', 'namaitem'].includes(h)) return 'nama_barang';
+      if (['imageurl', 'urlfoto', 'foto', 'gambar', 'image', 'linkfoto'].includes(h)) return 'image_url';
       return null;
     }
 
     async function handleExcelFile(file) {
       if (!file) return;
+      if (!requireAdmin(() => {})) {
+        el.fileInput.value = '';
+        return;
+      }
+
       hideAlert(el.uploadAlert);
+      isBusy = true;
       setSyncState('busy', 'Membaca file...');
 
       try {
@@ -1937,11 +2754,10 @@
           throw new Error('File Excel kosong.');
         }
 
-        // Cari baris header (maks 5 baris pertama)
         let headerRowIdx = -1;
-        let colMap = { kategori: -1, plu: -1, nama_barang: -1 };
+        let colMap = { kategori: -1, plu: -1, nama_barang: -1, image_url: -1 };
         for (let r = 0; r < Math.min(5, matrix.length); r++) {
-          const temp = { kategori: -1, plu: -1, nama_barang: -1 };
+          const temp = { kategori: -1, plu: -1, nama_barang: -1, image_url: -1 };
           matrix[r].forEach((cell, cIdx) => {
             const key = matchHeaderKey(cell);
             if (key && temp[key] === -1) temp[key] = cIdx;
@@ -1957,7 +2773,6 @@
           throw new Error('Header wajib "PLU" dan "Nama Barang" tidak ditemukan. Gunakan tombol Template Excel untuk format yang sesuai.');
         }
 
-        // Parse & deduplikasi internal berdasarkan PLU
         const parsedMap = new Map();
         let skippedEmpty = 0;
         let dupInFile = 0;
@@ -1969,6 +2784,7 @@
           const plu = normalizePlu(row[colMap.plu]);
           const nama_barang = normalizeNama(row[colMap.nama_barang]);
           const kategori = colMap.kategori !== -1 ? normalizeKategori(row[colMap.kategori]) : 'UMUM';
+          const image_url = colMap.image_url !== -1 ? safeImgUrl(row[colMap.image_url]) : '';
 
           if (!plu || !nama_barang) {
             skippedEmpty++;
@@ -1976,7 +2792,7 @@
           }
 
           if (parsedMap.has(plu)) dupInFile++;
-          parsedMap.set(plu, { kategori, plu, nama_barang });
+          parsedMap.set(plu, { kategori, plu, nama_barang, image_url });
         }
 
         const parsedRows = Array.from(parsedMap.values());
@@ -1986,14 +2802,9 @@
 
         setSyncState('busy', `Menyimpan ${parsedRows.length} data...`);
 
-        // Pisahkan data baru vs data yang sudah ada di Supabase (tanpa bergantung onConflict)
-        const { data: latestDb, error: fetchErr } = await sb
-          .from(TABLE_NAME)
-          .select('id, kategori, plu, nama_barang');
-        if (fetchErr) throw fetchErr;
-
+        const latestDb = await fetchAllRows(hasImageUrlCol ? 'id, kategori, plu, nama_barang, image_url' : 'id, kategori, plu, nama_barang');
         const existingByPlu = new Map();
-        (latestDb || []).forEach((row) => existingByPlu.set(normalizePlu(row.plu), row));
+        latestDb.forEach((row) => existingByPlu.set(normalizePlu(row.plu), row));
 
         const toInsert = [];
         const toUpdate = [];
@@ -2002,44 +2813,47 @@
         for (const item of parsedRows) {
           const found = existingByPlu.get(item.plu);
           if (!found) {
-            toInsert.push(item);
+            const payload = {
+              kategori: item.kategori,
+              plu: item.plu,
+              nama_barang: item.nama_barang
+            };
+            if (hasImageUrlCol && item.image_url) {
+              payload.image_url = item.image_url;
+            }
+            toInsert.push(payload);
           } else {
             const katChanged = normalizeKategori(found.kategori) !== item.kategori;
             const namaChanged = normalizeNama(found.nama_barang) !== item.nama_barang;
-            if (katChanged || namaChanged) {
-              toUpdate.push({
+            const imgChanged = hasImageUrlCol && Boolean(item.image_url) && safeImgUrl(found.image_url) !== item.image_url;
+            if (katChanged || namaChanged || imgChanged) {
+              const updPayload = {
                 id: found.id,
                 kategori: item.kategori,
                 nama_barang: item.nama_barang,
                 updated_at: new Date().toISOString()
-              });
+              };
+              if (imgChanged) updPayload.image_url = item.image_url;
+              toUpdate.push(updPayload);
             } else {
               unchanged++;
             }
           }
         }
 
-        // Batch insert per 100 baris
         for (let i = 0; i < toInsert.length; i += 100) {
           const chunk = toInsert.slice(i, i + 100);
           const { error: insErr } = await sb.from(TABLE_NAME).insert(chunk);
           if (insErr) throw insErr;
         }
 
-        // Update baris yang berubah
         for (const upd of toUpdate) {
-          const { error: updErr } = await sb
-            .from(TABLE_NAME)
-            .update({
-              kategori: upd.kategori,
-              nama_barang: upd.nama_barang,
-              updated_at: upd.updated_at
-            })
-            .eq('id', upd.id);
+          const { id, ...fields } = upd;
+          const { error: updErr } = await sb.from(TABLE_NAME).update(fields).eq('id', id);
           if (updErr) throw updErr;
         }
 
-        await loadFromSupabase();
+        await loadFromSupabase(true);
 
         const notes = [];
         notes.push(`${toInsert.length} baru ditambahkan`);
@@ -2048,6 +2862,7 @@
         if (dupInFile) notes.push(`${dupInFile} duplikat di file digabung`);
         if (skippedEmpty) notes.push(`${skippedEmpty} baris tidak lengkap dilewati`);
         if (colMap.kategori === -1) notes.push('kolom Kategori tidak ada di file → otomatis UMUM');
+        if (colMap.image_url !== -1 && hasImageUrlCol) notes.push('URL Foto ikut disinkronkan bila terisi');
 
         showAlert(el.uploadAlert, 'success', `Upload "${file.name}" berhasil`, notes.join(' • '));
         showToast('Upload Excel ke Supabase selesai.', 'ok');
@@ -2058,12 +2873,13 @@
         setSyncState('err', 'Upload gagal');
         showToast('Upload Excel gagal.', 'err');
       } finally {
+        isBusy = false;
         el.fileInput.value = '';
       }
     }
 
     // =========================================================================
-    // 8. EXPORT PDF A4 (PRESISI + GROUPING KATEGORI + RASIO BARCODE ASLI)
+    // 10. EXPORT PDF A4 (PRESISI + GROUPING KATEGORI + RASIO BARCODE ASLI)
     // =========================================================================
     async function exportPdfA4() {
       const items = getExportItems();
@@ -2085,7 +2901,7 @@
       const gapY = 3;
       const usableW = pageW - marginX * 2;
       const cellW = (usableW - gapX * (cols - 1)) / cols;
-      const cellH = 32; // 8 baris × 32mm + gap muat rapi di A4
+      const cellH = 32;
       const bannerH = 6.5;
       const heightPx = parseInt(el.barcodeHeight.value, 10) || 48;
       const reqFormat = el.barcodeType.value;
@@ -2101,7 +2917,6 @@
       };
 
       const drawLabelCell = (item, x, y, showCategoryMini) => {
-        // Garis potong
         if (isDashed) {
           doc.setDrawColor(148, 163, 184);
           doc.setLineWidth(0.25);
@@ -2126,7 +2941,6 @@
           cursorY += 2.6;
         }
 
-        // Nama barang (maks 2 baris)
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(cols === 4 ? 6.5 : 7.5);
         doc.setTextColor(15, 23, 42);
@@ -2160,7 +2974,6 @@
 
       for (const sec of sections) {
         if (sec.kategori) {
-          // Pastikan banner kategori tidak terpisah sendiri di bawah halaman
           if (y + bannerH + 2 + cellH > pageH - marginBottom) {
             doc.addPage();
             y = marginTop;
@@ -2212,7 +3025,7 @@
     }
 
     // =========================================================================
-    // 9. EXPORT EXCEL DENGAN GAMBAR BARCODE TERTANAM (EXCELJS)
+    // 11. EXPORT EXCEL DENGAN GAMBAR BARCODE TERTANAM (EXCELJS)
     // =========================================================================
     async function exportExcelBarcode() {
       const items = getExportItems();
@@ -2305,14 +3118,13 @@
               };
             }
 
-            // Tanamkan gambar barcode PNG menjaga rasio aspek
             const bc = renderBarcodeToCanvas(item.plu, reqFormat, heightPx, 2);
             if (bc.ok && bc.canvas) {
               const dataUrl = bc.canvas.toDataURL('image/png');
               const imageId = wb.addImage({ base64: dataUrl, extension: 'png' });
 
-              const maxW = 215; // px dalam kolom width=34
-              const maxH = row.height * 1.15; // approx px
+              const maxW = 215;
+              const maxH = row.height * 1.15;
               const ratio = bc.canvas.width / bc.canvas.height;
               let drawW = maxW;
               let drawH = drawW / ratio;
@@ -2348,10 +3160,59 @@
     }
 
     // =========================================================================
-    // 10. EVENT LISTENERS
+    // 12. EVENT LISTENERS
     // =========================================================================
+    el.btnAdminToggle.addEventListener('click', toggleAdminMode);
+    el.btnUnlockInline.addEventListener('click', () => openPinModal(null));
+
+    el.pinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (el.pinInput.value.trim() === ADMIN_PIN) {
+        isAdmin = true;
+        sessionStorage.setItem(SESSION_KEY, '1');
+        const nextAction = pendingAdminAction;
+        closePinModal();
+        syncAdminUI();
+        showToast('Mode Admin terbuka.', 'ok');
+        if (typeof nextAction === 'function') nextAction();
+      } else {
+        el.pinError.textContent = 'PIN salah. Silakan coba lagi.';
+        el.pinInput.select();
+      }
+    });
+    el.pinInput.addEventListener('input', () => {
+      el.pinError.textContent = '';
+    });
+    el.btnPinCancel.addEventListener('click', closePinModal);
+    el.pinModal.addEventListener('click', (e) => {
+      if (e.target === el.pinModal) closePinModal();
+    });
+
+    el.btnPhotoClose.addEventListener('click', closePhotoModal);
+    el.photoModal.addEventListener('click', (e) => {
+      if (e.target === el.photoModal) closePhotoModal();
+    });
+    el.btnPhotoUpload.addEventListener('click', () => {
+      if (activePhotoItemId !== null) triggerPhotoUpload(activePhotoItemId);
+    });
+    el.btnPhotoDelete.addEventListener('click', () => {
+      if (activePhotoItemId !== null) deletePhoto(activePhotoItemId);
+    });
+    el.photoFileInput.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (f) handlePhotoSelected(f);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (el.pinModal.classList.contains('show')) closePinModal();
+        if (el.photoModal.classList.contains('show')) closePhotoModal();
+      }
+    });
+
     el.btnDownloadTemplate.addEventListener('click', downloadTemplateExcel);
     el.btnTopTemplate.addEventListener('click', downloadTemplateExcel);
+    el.btnBackupExcel.addEventListener('click', backupDataExcel);
     el.btnExportPdf.addEventListener('click', exportPdfA4);
     el.btnTopPdf.addEventListener('click', exportPdfA4);
     el.btnExportExcel.addEventListener('click', exportExcelBarcode);
@@ -2359,15 +3220,16 @@
     el.btnPrint.addEventListener('click', () => window.print());
 
     el.addForm.addEventListener('submit', addSingleItem);
-    el.btnClearDb.addEventListener('click', clearDatabase);
-    el.btnSync.addEventListener('click', loadFromSupabase);
+    el.btnSync.addEventListener('click', () => loadFromSupabase(false));
 
-    // Drag & Drop Upload
-    el.dropzone.addEventListener('click', () => el.fileInput.click());
+    // Drag & Drop Upload (terkunci bila bukan Admin)
+    el.dropzone.addEventListener('click', () => {
+      requireAdmin(() => el.fileInput.click());
+    });
     el.dropzone.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        el.fileInput.click();
+        requireAdmin(() => el.fileInput.click());
       }
     });
     el.fileInput.addEventListener('change', (e) => {
@@ -2376,7 +3238,7 @@
     ['dragenter', 'dragover'].forEach((evt) => {
       el.dropzone.addEventListener(evt, (e) => {
         e.preventDefault();
-        el.dropzone.classList.add('dragover');
+        if (isAdmin) el.dropzone.classList.add('dragover');
       });
     });
     ['dragleave', 'drop'].forEach((evt) => {
@@ -2387,7 +3249,8 @@
     });
     el.dropzone.addEventListener('drop', (e) => {
       const f = e.dataTransfer?.files?.[0];
-      if (f) handleExcelFile(f);
+      if (!f) return;
+      requireAdmin(() => handleExcelFile(f));
     });
 
     // Pengaturan Label & Filter
@@ -2407,19 +3270,18 @@
       renderPreview();
     });
 
-    // Checkbox pilih semua (baris yang sedang tampil)
     el.chkAll.addEventListener('change', () => {
       const shown = getFilteredItems();
       if (el.chkAll.checked) {
-        shown.forEach((r) => selectedIds.add(r.id));
+        shown.forEach((r) => selectedIds.add(idKey(r.id)));
       } else {
-        shown.forEach((r) => selectedIds.delete(r.id));
+        shown.forEach((r) => selectedIds.delete(idKey(r.id)));
       }
       renderTable();
       renderPreview();
     });
 
-    // Delegasi event tabel (checkbox, inline edit, hapus)
+    // Delegasi event tabel
     el.tableBody.addEventListener('change', (e) => {
       const tr = e.target.closest('tr[data-id]');
       if (!tr) return;
@@ -2430,7 +3292,7 @@
         else selectedIds.delete(id);
         tr.classList.toggle('row-selected', e.target.checked);
         const shown = getFilteredItems();
-        const cnt = shown.filter((r) => selectedIds.has(r.id)).length;
+        const cnt = shown.filter((r) => selectedIds.has(idKey(r.id))).length;
         el.chkAll.checked = cnt > 0 && cnt === shown.length;
         el.chkAll.indeterminate = cnt > 0 && cnt < shown.length;
         renderPreview();
@@ -2440,7 +3302,7 @@
     el.tableBody.addEventListener('keydown', (e) => {
       if (e.target.classList.contains('cell-input') && e.key === 'Enter') {
         e.preventDefault();
-        e.target.blur(); // Trigger save di event blur
+        e.target.blur();
       }
     });
 
@@ -2455,17 +3317,28 @@
     }, true);
 
     el.tableBody.addEventListener('click', (e) => {
-      const delBtn = e.target.closest('.btn-del');
-      if (!delBtn) return;
-      const tr = delBtn.closest('tr[data-id]');
+      const tr = e.target.closest('tr[data-id]');
       if (!tr) return;
-      deleteItem(tr.getAttribute('data-id'));
+      const id = tr.getAttribute('data-id');
+
+      if (e.target.closest('.thumb-btn')) {
+        openPhotoModal(id);
+        return;
+      }
+      if (e.target.closest('.btn-row-photo')) {
+        triggerPhotoUpload(id);
+        return;
+      }
+      if (e.target.closest('.btn-del')) {
+        deleteItem(id);
+      }
     });
 
     // =========================================================================
-    // 11. INISIALISASI
+    // 13. INISIALISASI
     // =========================================================================
-    loadFromSupabase();
+    syncAdminUI();
+    loadFromSupabase(false).then(() => setupRealtime());
   </script>
 </body>
 </html>
