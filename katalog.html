@@ -89,6 +89,56 @@
       border-color: var(--yogya-green);
       box-shadow: 0 0 0 3px rgba(0, 167, 89, 0.22);
     }
+    .synchra-footer {
+  width: 100%;
+  max-width: 1280px;
+  margin: 24px auto 0;
+  padding: 14px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border, #e2e8f0);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted, #64748b);
+  box-sizing: border-box;
+}
+
+.synchra-footer .synchra-brand {
+  font-weight: 700;
+  color: var(--navy, #0f172a);
+  letter-spacing: 0.02em;
+}
+
+.synchra-footer a.synchra-link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.15s;
+}
+
+.synchra-footer a.synchra-link:hover {
+  color: var(--navy, #0f172a);
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .synchra-footer {
+    flex-direction: column;
+    text-align: center;
+    gap: 4px;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media print {
+  .synchra-footer {
+    display: none !important;
+  }
+}
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -243,6 +293,7 @@
         Tampilkan Lebih Banyak
       </button>
     </div>
+    
   </main>
 
   <footer class="max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 text-center text-[11px] text-slate-400">
@@ -395,6 +446,17 @@
 
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold shadow-lg whitespace-nowrap"></div>
+<footer class="synchra-footer">
+  <div>
+    &copy; <span id="footerYear">2026</span>
+    <span class="synchra-brand">Synchra</span>
+    &bull; E-Katalog PLU Ritel
+  </div>
+  <div>
+    Crafted by <span class="synchra-brand">Synchra</span>
+    &bull; <a class="synchra-link" href="./index.html">Panel Admin</a>
+  </div>
+</footer>
 
   <script>
     // =========================================================================
@@ -404,6 +466,9 @@
     const SUPABASE_KEY = 'sb_publishable_4aVWsMXNXT778tbrXgyIZA_DKvz-59f';
     const TABLE_NAME = 'plu_items';
     const STORAGE_BUCKET = 'plu-images';
+    const footerYearEl = document.getElementById('footerYear');
+    if (footerYearEl) footerYearEl.textContent = new Date().getFullYear();
+
 
     // Ganti PIN ini sesuai kebutuhanmu
     const EDIT_PIN = '654321';
